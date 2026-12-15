@@ -50,20 +50,24 @@ export async function getDashboardData(): Promise<BlackopsSnapshot> {
       .order("code", { ascending: true }),
     supabase
       .from("faction")
-      .select("code, name, description")
+      .select(
+        "code, name, description, primary_color, secondary_color, tertiary_color"
+      )
       .order("code", { ascending: true }),
     supabase
       .from("class_type")
-      .select("code, name, description")
+      .select("code, name, description, color")
       .order("code", { ascending: true }),
     supabase
       .from("faction_group")
-      .select("code, name, faction_code, description")
+      .select(
+        "code, name, faction_code, description, primary_color, secondary_color, tertiary_color"
+      )
       .order("code", { ascending: true }),
     supabase
       .from("sub_group")
       .select(
-        "code, name, group_code, description, primary_color, secondary_color"
+        "code, name, group_code, description, primary_color, secondary_color, tertiary_color"
       )
       .order("code", { ascending: true }),
     supabase
@@ -195,16 +199,20 @@ export async function getPersonnelPageData(): Promise<{
       .order("code", { ascending: true }),
     supabase
       .from("faction")
-      .select("code, name, description")
+      .select(
+        "code, name, description, primary_color, secondary_color, tertiary_color"
+      )
       .order("code", { ascending: true }),
     supabase
       .from("faction_group")
-      .select("code, name, faction_code, description")
+      .select(
+        "code, name, faction_code, description, primary_color, secondary_color, tertiary_color"
+      )
       .order("code", { ascending: true }),
     supabase
       .from("sub_group")
       .select(
-        "code, name, group_code, description, primary_color, secondary_color"
+        "code, name, group_code, description, primary_color, secondary_color, tertiary_color"
       )
       .order("code", { ascending: true }),
     supabase
@@ -213,7 +221,7 @@ export async function getPersonnelPageData(): Promise<{
       .order("code", { ascending: true }),
     supabase
       .from("class_type")
-      .select("code, name, description")
+      .select("code, name, description, color")
       .order("code", { ascending: true }),
     supabase
       .from("weapon")
@@ -320,7 +328,7 @@ export async function getArsenalPageData(): Promise<{
         .order("code", { ascending: true }),
       supabase
         .from("class_type")
-        .select("code, name, description")
+        .select("code, name, description, color")
         .order("code", { ascending: true }),
     ]);
 
@@ -366,44 +374,66 @@ export async function getFactionsPageData(): Promise<{
   factionGroups: FactionGroup[];
   subGroups: SubGroup[];
   rankLevels: RankLevel[];
+  classTypes: ClassType[];
   personnelRefs: Array<{
     code: string;
+    full_name: string;
+    nickname: string | null;
     faction_code: string | null;
     group_code: string | null;
     sub_group_code: string | null;
+    class_code: string | null;
   }>;
 }> {
   const supabase = getSupabaseClient();
 
-  const [factionsRes, factionGroupsRes, subGroupsRes, rankLevelsRes, personnelRes] =
-    await Promise.all([
-      supabase
-        .from("faction")
-        .select("code, name, description")
-        .order("code", { ascending: true }),
-      supabase
-        .from("faction_group")
-        .select("code, name, faction_code, description")
-        .order("code", { ascending: true }),
-      supabase
-        .from("sub_group")
-        .select(
-          "code, name, group_code, description, primary_color, secondary_color"
-        )
-        .order("code", { ascending: true }),
-      supabase
-        .from("rank_level")
-        .select("code, name, faction_code, description")
-        .order("code", { ascending: true }),
-      supabase
-        .from("personnel")
-        .select("code, faction_code, group_code, sub_group_code"),
-    ]);
+  const [
+    factionsRes,
+    factionGroupsRes,
+    subGroupsRes,
+    rankLevelsRes,
+    classTypesRes,
+    personnelRes,
+  ] = await Promise.all([
+    supabase
+      .from("faction")
+      .select(
+        "code, name, description, primary_color, secondary_color, tertiary_color"
+      )
+      .order("code", { ascending: true }),
+    supabase
+      .from("faction_group")
+      .select(
+        "code, name, faction_code, description, primary_color, secondary_color, tertiary_color"
+      )
+      .order("code", { ascending: true }),
+    supabase
+      .from("sub_group")
+      .select(
+        "code, name, group_code, description, primary_color, secondary_color, tertiary_color"
+      )
+      .order("code", { ascending: true }),
+    supabase
+      .from("rank_level")
+      .select("code, name, faction_code, description")
+      .order("code", { ascending: true }),
+    supabase
+      .from("class_type")
+      .select("code, name, description, color")
+      .order("code", { ascending: true }),
+    supabase
+      .from("personnel")
+      .select(
+        "code, full_name, nickname, faction_code, group_code, sub_group_code, class_code"
+      )
+      .order("full_name", { ascending: true }),
+  ]);
 
   assertNoError("faction", factionsRes.error);
   assertNoError("faction_group", factionGroupsRes.error);
   assertNoError("sub_group", subGroupsRes.error);
   assertNoError("rank_level", rankLevelsRes.error);
+  assertNoError("class_type", classTypesRes.error);
   assertNoError("personnel", personnelRes.error);
 
   return {
@@ -411,6 +441,7 @@ export async function getFactionsPageData(): Promise<{
     factionGroups: factionGroupsRes.data ?? [],
     subGroups: subGroupsRes.data ?? [],
     rankLevels: rankLevelsRes.data ?? [],
+    classTypes: classTypesRes.data ?? [],
     personnelRefs: personnelRes.data ?? [],
   };
 }
@@ -441,7 +472,7 @@ export async function getReferencePageData(): Promise<{
       .order("code", { ascending: true }),
     supabase
       .from("class_type")
-      .select("code, name, description")
+      .select("code, name, description, color")
       .order("code", { ascending: true }),
     supabase
       .from("manufacturer")
@@ -449,16 +480,20 @@ export async function getReferencePageData(): Promise<{
       .order("code", { ascending: true }),
     supabase
       .from("faction")
-      .select("code, name, description")
+      .select(
+        "code, name, description, primary_color, secondary_color, tertiary_color"
+      )
       .order("code", { ascending: true }),
     supabase
       .from("faction_group")
-      .select("code, name, faction_code, description")
+      .select(
+        "code, name, faction_code, description, primary_color, secondary_color, tertiary_color"
+      )
       .order("code", { ascending: true }),
     supabase
       .from("sub_group")
       .select(
-        "code, name, group_code, description, primary_color, secondary_color"
+        "code, name, group_code, description, primary_color, secondary_color, tertiary_color"
       )
       .order("code", { ascending: true }),
     supabase

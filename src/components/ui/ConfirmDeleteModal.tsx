@@ -26,7 +26,7 @@ export function ConfirmDeleteModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Konfirmasi Hapus Data"
+      title="Confirm Deletion"
       subtitle={itemCode}
       maxWidthClass="max-w-md"
     >
@@ -35,7 +35,7 @@ export function ConfirmDeleteModal({
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
           <div className="space-y-1">
             <p>
-              Yakin ingin menghapus{" "}
+              Are you sure you want to delete{" "}
               <span className="font-semibold text-white">{itemLabel}</span>{" "}
               (<span className="font-mono text-xs">{itemCode}</span>)?
             </p>
@@ -52,7 +52,7 @@ export function ConfirmDeleteModal({
             onClick={onClose}
             className="rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800 disabled:opacity-50"
           >
-            Batal
+            Cancel
           </button>
           <button
             type="button"
@@ -61,7 +61,7 @@ export function ConfirmDeleteModal({
             className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-red-500 disabled:opacity-50"
           >
             {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            Hapus Permanen
+            Delete Permanently
           </button>
         </div>
       </div>

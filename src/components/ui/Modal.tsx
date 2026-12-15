@@ -12,6 +12,7 @@ interface ModalProps {
   maxWidthClass?: string;
   accentPrimary?: string;
   accentSecondary?: string;
+  accentTertiary?: string;
   children: React.ReactNode;
 }
 
@@ -23,6 +24,7 @@ export function Modal({
   maxWidthClass = "max-w-2xl",
   accentPrimary,
   accentSecondary,
+  accentTertiary,
   children,
 }: ModalProps) {
   useEffect(() => {
@@ -52,7 +54,7 @@ export function Modal({
           maxWidthClass
         )}
       >
-        {(accentPrimary || accentSecondary) && (
+        {(accentPrimary || accentSecondary || accentTertiary) && (
           <div className="flex h-1.5 w-full shrink-0">
             <div
               className="h-full flex-1"
@@ -62,6 +64,12 @@ export function Modal({
               className="h-full flex-1"
               style={{ backgroundColor: accentSecondary ?? "#27272a" }}
             />
+            {accentTertiary && (
+              <div
+                className="h-full flex-1"
+                style={{ backgroundColor: accentTertiary }}
+              />
+            )}
           </div>
         )}
 
@@ -79,7 +87,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup dialog"
+            aria-label="Close dialog"
             className="rounded-lg border border-zinc-800 bg-zinc-900/70 p-1.5 text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-100"
           >
             <X className="h-4 w-4" />

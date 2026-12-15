@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  ClipboardCheck,
   Crosshair,
   Database,
   LayoutDashboard,
@@ -17,6 +18,7 @@ const NAV_ITEMS = [
   { href: "/arsenal", label: "Arsenal", icon: Crosshair },
   { href: "/factions", label: "Factions & Units", icon: Shield },
   { href: "/reference", label: "Master Data", icon: Database },
+  { href: "/audit", label: "Data Audit", icon: ClipboardCheck },
 ];
 
 export function Navbar() {
@@ -43,7 +45,7 @@ export function Navbar() {
         </Link>
 
         <nav
-          aria-label="Navigasi utama"
+          aria-label="Main navigation"
           className="flex flex-wrap items-center gap-1"
         >
           {NAV_ITEMS.map((item) => {

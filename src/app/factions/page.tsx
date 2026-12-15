@@ -12,6 +12,7 @@ export default async function FactionsPage() {
       factionGroups={data.factionGroups}
       subGroups={data.subGroups}
       rankLevels={data.rankLevels}
+      classTypes={data.classTypes}
       personnelRefs={data.personnelRefs}
     />
   );

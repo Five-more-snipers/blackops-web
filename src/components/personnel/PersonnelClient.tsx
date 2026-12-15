@@ -19,6 +19,11 @@ import {
 import { suggestPersonnelCode } from "@/lib/utils";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
+import { ClassBadge } from "@/components/ui/ClassBadge";
+import {
+  resolvePersonnelColors,
+  TriColorBar,
+} from "@/components/ui/TriColorBar";
 import type {
   ClassType,
   Country,
@@ -195,14 +200,14 @@ export function PersonnelClient({
     setSubmitting(false);
 
     if (!res.ok) {
-      toast.error(res.error ?? "Gagal menyimpan data personel.");
+      toast.error(res.error ?? "Failed to save personnel record.");
       return;
     }
 
     toast.success(
       formMode === "create"
-        ? `Personel ${form.code} berhasil ditambahkan.`
-        : `Personel ${form.code} berhasil diperbarui.`
+        ? `Personnel ${form.code} added.`
+        : `Personnel ${form.code} updated.`
     );
     setFormMode(null);
     router.refresh();
@@ -215,11 +220,11 @@ export function PersonnelClient({
     setDeleting(false);
 
     if (!res.ok) {
-      toast.error(res.error ?? "Gagal menghapus personel.");
+      toast.error(res.error ?? "Failed to delete personnel record.");
       return;
     }
 
-    toast.success(`Personel ${deleteTarget.code} dihapus.`);
+    toast.success(`Personnel ${deleteTarget.code} deleted.`);
     setDeleteTarget(null);
     router.refresh();
   };
@@ -232,7 +237,7 @@ export function PersonnelClient({
             Personnel Registry
           </h1>
           <p className="text-xs text-zinc-400">
-            Menampilkan {filtered.length} dari {personnel.length} personel aktif.
+            Showing {filtered.length} of {personnel.length} active personnel.
           </p>
         </div>
 
@@ -242,7 +247,7 @@ export function PersonnelClient({
           className="inline-flex items-center gap-1.5 self-start rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400 sm:self-auto"
         >
           <Plus className="h-4 w-4" />
-          Tambah Personnel
+          Add Personnel
         </button>
       </div>
 
@@ -253,7 +258,7 @@ export function PersonnelClient({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari kode, nama, nickname..."
+            placeholder="Search code, name, nickname..."
             className="w-full rounded-lg border border-zinc-800 bg-zinc-950 py-2 pr-3 pl-9 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500/60 focus:outline-none"
           />
         </div>
@@ -263,7 +268,7 @@ export function PersonnelClient({
           onChange={(e) => setFactionFilter(e.target.value)}
           className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-200 focus:border-amber-500/60 focus:outline-none"
         >
-          <option value="">Semua Fraksi</option>
+          <option value="">All Factions</option>
           {factions.map((f) => (
             <option key={f.code} value={f.code}>
               {f.name} ({f.code})
@@ -276,7 +281,7 @@ export function PersonnelClient({
           onChange={(e) => setSubGroupFilter(e.target.value)}
           className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-200 focus:border-amber-500/60 focus:outline-none"
         >
-          <option value="">Semua Sub-Group</option>
+          <option value="">All Sub-Groups</option>
           {subGroups.map((sg) => (
             <option key={sg.code} value={sg.code}>
               {sg.name} ({sg.code})
@@ -289,7 +294,7 @@ export function PersonnelClient({
           onChange={(e) => setClassFilter(e.target.value)}
           className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-200 focus:border-amber-500/60 focus:outline-none"
         >
-          <option value="">Semua Class</option>
+          <option value="">All Classes</option>
           {classTypes.map((c) => (
             <option key={c.code} value={c.code}>
               {c.name}
@@ -298,130 +303,112 @@ export function PersonnelClient({
         </select>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-zinc-800/90 bg-[#111216]">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-zinc-800 bg-zinc-950/80 text-[11px] uppercase tracking-wider text-zinc-400">
-                <th className="px-4 py-3">Kode</th>
-                <th className="px-4 py-3">Identitas</th>
-                <th className="px-4 py-3">Afiliasi</th>
-                <th className="px-4 py-3">Rank &amp; Class</th>
-                <th className="px-4 py-3">Loadout</th>
-                <th className="px-4 py-3 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-800/70">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-4 py-10 text-center text-sm text-zinc-500"
-                  >
-                    Tidak ada personel yang cocok dengan filter.
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((p) => {
-                  const primary = p.sub_group?.primary_color ?? "#3f3f46";
-                  const secondary = p.sub_group?.secondary_color ?? "#18181b";
-                  return (
-                    <tr
-                      key={p.code}
-                      className="transition hover:bg-zinc-900/50"
-                    >
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <span className="flex h-6 w-1.5 overflow-hidden rounded-full">
-                            <span
-                              className="h-1/2 w-full"
-                              style={{ backgroundColor: primary }}
-                            />
-                            <span
-                              className="h-1/2 w-full"
-                              style={{ backgroundColor: secondary }}
-                            />
-                          </span>
-                          <span className="font-mono font-medium text-amber-300">
-                            {p.code}
-                          </span>
-                        </div>
-                      </td>
+      {filtered.length === 0 ? (
+        <div className="rounded-xl border border-zinc-800/90 bg-[#111216] px-4 py-10 text-center text-sm text-zinc-500">
+          No personnel match the current filters.
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((p) => {
+            const colors = resolvePersonnelColors(p);
+            return (
+              <div
+                key={p.code}
+                className="flex flex-col justify-between overflow-hidden rounded-xl border border-zinc-800/90 bg-[#111216] transition hover:border-zinc-700"
+              >
+                <div>
+                  <TriColorBar
+                    primary={colors.primary}
+                    secondary={colors.secondary}
+                    tertiary={colors.tertiary}
+                  />
 
-                      <td className="px-4 py-3">
-                        <div className="font-semibold text-zinc-100">
-                          {p.full_name}
+                  <div className="space-y-3 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-mono text-xs font-medium text-amber-400">
+                          {p.code}
                         </div>
-                        <div className="text-[11px] text-zinc-400">
-                          {p.nickname ? `"${p.nickname}"` : "—"}
+                        <h3 className="truncate text-sm font-semibold text-zinc-100">
+                          {p.full_name}
+                        </h3>
+                        <div className="truncate text-[11px] text-zinc-400">
+                          {p.nickname ? `"${p.nickname}"` : "No Callsign"}
                           {p.country ? ` • ${p.country.name}` : ""}
                         </div>
-                      </td>
+                      </div>
 
-                      <td className="px-4 py-3">
-                        <div className="text-zinc-200">
-                          {p.faction?.name ?? "—"}
-                        </div>
-                        <div className="text-[11px] text-zinc-400">
-                          {p.sub_group?.name ?? p.group?.name ?? "Tanpa Unit"}
-                        </div>
-                      </td>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(p)}
+                          title="Edit Personnel"
+                          className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:border-amber-500/40 hover:text-amber-300"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(p)}
+                          title="Delete Personnel"
+                          className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:border-red-500/40 hover:text-red-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
 
-                      <td className="px-4 py-3">
-                        <div className="text-zinc-200">
-                          {p.rank?.name ?? "—"}
-                        </div>
-                        {p.class_type && (
-                          <span className="mt-1 inline-block rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300">
-                            {p.class_type.name}
-                          </span>
-                        )}
-                      </td>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <ClassBadge classType={p.class_type} />
+                      {p.faction && (
+                        <span className="rounded bg-zinc-900 px-2 py-0.5 text-zinc-300">
+                          {p.faction.name}
+                        </span>
+                      )}
+                      {(p.sub_group || p.group) && (
+                        <span className="rounded bg-zinc-900 px-2 py-0.5 text-zinc-200">
+                          {p.sub_group?.name ?? p.group?.name}
+                        </span>
+                      )}
+                      {p.rank && (
+                        <span className="rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-zinc-400">
+                          {p.rank.name}
+                        </span>
+                      )}
+                    </div>
 
-                      <td className="px-4 py-3 font-mono text-[11px] text-zinc-400">
-                        <div>W1: {p.weapon_1?.name ?? "—"}</div>
-                        <div>
-                          W2: {p.weapon_2?.name ?? "—"} | G1:{" "}
-                          {p.gadget_1?.name ?? "—"}
-                        </div>
-                      </td>
+                    <div className="rounded-lg border border-zinc-800/70 bg-zinc-950/60 px-2.5 py-2 font-mono text-[11px] text-zinc-400 space-y-0.5">
+                      <div className="truncate">
+                        W1: {p.weapon_1?.name ?? "—"} • W2:{" "}
+                        {p.weapon_2?.name ?? "—"}
+                      </div>
+                      <div className="truncate">
+                        G1: {p.gadget_1?.name ?? "—"} • G2:{" "}
+                        {p.gadget_2?.name ?? "—"}
+                      </div>
+                    </div>
 
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setDossierTarget(p)}
-                            title="Lihat Dossier"
-                            className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-300 transition hover:border-cyan-500/40 hover:text-cyan-300"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openEdit(p)}
-                            title="Edit Personnel"
-                            className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-300 transition hover:border-amber-500/40 hover:text-amber-300"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(p)}
-                            title="Hapus Personnel"
-                            className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-300 transition hover:border-red-500/40 hover:text-red-400"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+                    <p className="line-clamp-3 text-xs leading-relaxed text-zinc-400">
+                      {p.description ?? "No dossier notes available."}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="border-t border-zinc-800/70 bg-zinc-950/40 px-4 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setDossierTarget(p)}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-400 transition hover:text-amber-300"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    Read More
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
-      </div>
+      )}
 
       {/* Dossier Modal */}
       <Modal
@@ -435,8 +422,19 @@ export function PersonnelClient({
               }`
             : undefined
         }
-        accentPrimary={dossierTarget?.sub_group?.primary_color}
-        accentSecondary={dossierTarget?.sub_group?.secondary_color}
+        accentPrimary={
+          dossierTarget ? resolvePersonnelColors(dossierTarget).primary : undefined
+        }
+        accentSecondary={
+          dossierTarget
+            ? resolvePersonnelColors(dossierTarget).secondary
+            : undefined
+        }
+        accentTertiary={
+          dossierTarget
+            ? resolvePersonnelColors(dossierTarget).tertiary
+            : undefined
+        }
         maxWidthClass="max-w-3xl"
       >
         {dossierTarget && (
@@ -444,16 +442,16 @@ export function PersonnelClient({
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3 space-y-1.5">
                 <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                  Afiliasi &amp; Struktur
+                  Affiliation &amp; Structure
                 </div>
                 <div>
-                  <span className="text-zinc-400">Negara: </span>
+                  <span className="text-zinc-400">Country: </span>
                   <span className="text-zinc-100">
                     {dossierTarget.country?.name ?? "—"}
                   </span>
                 </div>
                 <div>
-                  <span className="text-zinc-400">Fraksi: </span>
+                  <span className="text-zinc-400">Faction: </span>
                   <span className="text-zinc-100">
                     {dossierTarget.faction?.name ?? "—"}
                   </span>
@@ -474,7 +472,7 @@ export function PersonnelClient({
 
               <div className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3 space-y-1.5">
                 <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                  Status Operasional
+                  Operational Status
                 </div>
                 <div>
                   <span className="text-zinc-400">Rank: </span>
@@ -482,16 +480,18 @@ export function PersonnelClient({
                     {dossierTarget.rank?.name ?? "—"}
                   </span>
                 </div>
-                <div>
+                <div className="flex items-center gap-2">
                   <span className="text-zinc-400">Class: </span>
-                  <span className="text-zinc-100">
-                    {dossierTarget.class_type?.name ?? "—"}
-                  </span>
+                  {dossierTarget.class_type ? (
+                    <ClassBadge classType={dossierTarget.class_type} />
+                  ) : (
+                    <span className="text-zinc-100">—</span>
+                  )}
                 </div>
                 <div>
-                  <span className="text-zinc-400">Terdaftar: </span>
+                  <span className="text-zinc-400">Registered: </span>
                   <span className="font-mono text-zinc-300">
-                    {new Date(dossierTarget.created_at).toLocaleString("id-ID")}
+                    {new Date(dossierTarget.created_at).toLocaleString("en-US")}
                   </span>
                 </div>
               </div>
@@ -541,10 +541,10 @@ export function PersonnelClient({
 
             <div className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3.5">
               <div className="mb-2 font-mono text-[10px] uppercase tracking-wider text-zinc-500">
-                Biografi &amp; Catatan Lapangan
+                Biography &amp; Field Notes
               </div>
               <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-200">
-                {dossierTarget.description ?? "Belum ada catatan dossier."}
+                {dossierTarget.description ?? "No dossier notes available."}
               </p>
             </div>
           </div>
@@ -557,16 +557,16 @@ export function PersonnelClient({
         onClose={() => !submitting && setFormMode(null)}
         title={
           formMode === "create"
-            ? "Tambah Personnel Baru"
+            ? "Add New Personnel"
             : `Edit Personnel: ${form.code}`
         }
-        subtitle="Semua perubahan langsung tersimpan ke Supabase Postgres"
+        subtitle="All changes are saved directly to Supabase Postgres"
         maxWidthClass="max-w-3xl"
       >
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Kode *</span>
+              <span className="font-medium text-zinc-300">Code *</span>
               <input
                 required
                 readOnly={formMode === "edit"}
@@ -577,14 +577,14 @@ export function PersonnelClient({
             </label>
 
             <label className="space-y-1 sm:col-span-1">
-              <span className="font-medium text-zinc-300">Nama Lengkap *</span>
+              <span className="font-medium text-zinc-300">Full Name *</span>
               <input
                 required
                 value={form.full_name}
                 onChange={(e) =>
                   setForm({ ...form, full_name: e.target.value })
                 }
-                placeholder="Nama lengkap operator"
+                placeholder="Operator full name"
                 className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
               />
             </label>
@@ -602,7 +602,7 @@ export function PersonnelClient({
 
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Negara</span>
+              <span className="font-medium text-zinc-300">Country</span>
               <select
                 value={form.country_code}
                 onChange={(e) =>
@@ -610,7 +610,7 @@ export function PersonnelClient({
                 }
                 className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
               >
-                <option value="">— Tidak dipilih —</option>
+                <option value="">— Not selected —</option>
                 {countries.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.name} ({c.code})
@@ -620,7 +620,7 @@ export function PersonnelClient({
             </label>
 
             <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Fraksi</span>
+              <span className="font-medium text-zinc-300">Faction</span>
               <select
                 value={form.faction_code}
                 onChange={(e) =>
@@ -633,7 +633,7 @@ export function PersonnelClient({
                 }
                 className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
               >
-                <option value="">— Tidak dipilih —</option>
+                <option value="">— Not selected —</option>
                 {factions.map((f) => (
                   <option key={f.code} value={f.code}>
                     {f.name} ({f.code})
@@ -655,7 +655,7 @@ export function PersonnelClient({
                 }
                 className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
               >
-                <option value="">— Tidak dipilih —</option>
+                <option value="">— Not selected —</option>
                 {availableGroups.map((g) => (
                   <option key={g.code} value={g.code}>
                     {g.name} ({g.code})
@@ -673,7 +673,7 @@ export function PersonnelClient({
                 }
                 className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
               >
-                <option value="">— Tidak dipilih —</option>
+                <option value="">— Not selected —</option>
                 {availableSubGroups.map((sg) => (
                   <option key={sg.code} value={sg.code}>
                     {sg.name} ({sg.code})
@@ -691,7 +691,7 @@ export function PersonnelClient({
                 }
                 className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
               >
-                <option value="">— Tidak dipilih —</option>
+                <option value="">— Not selected —</option>
                 {availableRanks.map((r) => (
                   <option key={r.code} value={r.code}>
                     {r.name} ({r.code})
@@ -709,7 +709,7 @@ export function PersonnelClient({
                 }
                 className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
               >
-                <option value="">— Tidak dipilih —</option>
+                <option value="">— Not selected —</option>
                 {classTypes.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.name} ({c.code})
@@ -729,7 +729,7 @@ export function PersonnelClient({
                 }
                 className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
               >
-                <option value="">— Kosong —</option>
+                <option value="">— None —</option>
                 {weapons.map((w) => (
                   <option key={w.code} value={w.code}>
                     {w.name} ({w.code})
@@ -749,7 +749,7 @@ export function PersonnelClient({
                 }
                 className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
               >
-                <option value="">— Kosong —</option>
+                <option value="">— None —</option>
                 {weapons.map((w) => (
                   <option key={w.code} value={w.code}>
                     {w.name} ({w.code})
@@ -767,7 +767,7 @@ export function PersonnelClient({
                 }
                 className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
               >
-                <option value="">— Kosong —</option>
+                <option value="">— None —</option>
                 {gadgets.map((g) => (
                   <option key={g.code} value={g.code}>
                     {g.name} ({g.code})
@@ -785,7 +785,7 @@ export function PersonnelClient({
                 }
                 className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
               >
-                <option value="">— Kosong —</option>
+                <option value="">— None —</option>
                 {gadgets.map((g) => (
                   <option key={g.code} value={g.code}>
                     {g.name} ({g.code})
@@ -797,7 +797,7 @@ export function PersonnelClient({
 
           <label className="block space-y-1">
             <span className="font-medium text-zinc-300">
-              Deskripsi / Lore Dossier
+              Description / Dossier Lore
             </span>
             <textarea
               rows={4}
@@ -805,7 +805,7 @@ export function PersonnelClient({
               onChange={(e) =>
                 setForm({ ...form, description: e.target.value })
               }
-              placeholder="Latar belakang, keahlian taktis, catatan..."
+              placeholder="Background, tactical specialty, field notes..."
               className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
             />
           </label>
@@ -817,7 +817,7 @@ export function PersonnelClient({
               onClick={() => setFormMode(null)}
               className="rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 font-medium text-zinc-200 transition hover:bg-zinc-800"
             >
-              Batal
+              Cancel
             </button>
             <button
               type="submit"
@@ -829,7 +829,7 @@ export function PersonnelClient({
               ) : (
                 <UserCheck className="h-3.5 w-3.5" />
               )}
-              Simpan Personnel
+              Save Personnel
             </button>
           </div>
         </form>

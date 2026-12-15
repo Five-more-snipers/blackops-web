@@ -34,15 +34,15 @@ const REFERENCE_TABLES = new Set<ReferenceTableName>([
 function mapDbError(error: { code?: string; message: string }): string {
   switch (error.code) {
     case "23505":
-      return "Kode sudah digunakan oleh data lain.";
+      return "Code is already in use by another record.";
     case "23503":
-      return "Data masih dipakai oleh relasi lain atau kode referensi tidak valid.";
+      return "Record is still referenced by other data or the reference code is invalid.";
     case "23502":
-      return "Ada kolom wajib yang belum terisi.";
+      return "A required column is missing.";
     case "42501":
-      return "Akses ditolak oleh kebijakan RLS Supabase.";
+      return "Access denied by Supabase RLS policy.";
     default:
-      return error.message || "Terjadi kesalahan pada database.";
+      return error.message || "A database error occurred.";
   }
 }
 
@@ -54,7 +54,7 @@ export async function savePersonnelAction(
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Data personel tidak valid.",
+      error: parsed.error.issues[0]?.message ?? "Invalid personnel data.",
     };
   }
 
@@ -81,7 +81,7 @@ export async function deletePersonnelAction(
   code: string
 ): Promise<ActionResult> {
   const trimmed = code.trim();
-  if (!trimmed) return { ok: false, error: "Kode personel tidak valid." };
+  if (!trimmed) return { ok: false, error: "Invalid personnel code." };
 
   const supabase = getSupabaseClient();
   const { error } = await supabase
@@ -102,7 +102,7 @@ export async function saveWeaponAction(
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Data senjata tidak valid.",
+      error: parsed.error.issues[0]?.message ?? "Invalid weapon data.",
     };
   }
 
@@ -127,7 +127,7 @@ export async function saveWeaponAction(
 
 export async function deleteWeaponAction(code: string): Promise<ActionResult> {
   const trimmed = code.trim();
-  if (!trimmed) return { ok: false, error: "Kode senjata tidak valid." };
+  if (!trimmed) return { ok: false, error: "Invalid weapon code." };
 
   const supabase = getSupabaseClient();
   const { error } = await supabase.from("weapon").delete().eq("code", trimmed);
@@ -145,7 +145,7 @@ export async function saveGadgetAction(
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Data gadget tidak valid.",
+      error: parsed.error.issues[0]?.message ?? "Invalid gadget data.",
     };
   }
 
@@ -170,7 +170,7 @@ export async function saveGadgetAction(
 
 export async function deleteGadgetAction(code: string): Promise<ActionResult> {
   const trimmed = code.trim();
-  if (!trimmed) return { ok: false, error: "Kode gadget tidak valid." };
+  if (!trimmed) return { ok: false, error: "Invalid gadget code." };
 
   const supabase = getSupabaseClient();
   const { error } = await supabase.from("gadget").delete().eq("code", trimmed);
@@ -186,7 +186,7 @@ export async function saveReferenceAction(
   payload: unknown
 ): Promise<ActionResult> {
   if (!REFERENCE_TABLES.has(table)) {
-    return { ok: false, error: "Tabel referensi tidak dikenal." };
+    return { ok: false, error: "Unknown reference table." };
   }
 
   const supabase = getSupabaseClient();
@@ -197,7 +197,7 @@ export async function saveReferenceAction(
       if (!parsed.success) {
         return {
           ok: false,
-          error: parsed.error.issues[0]?.message ?? "Data negara tidak valid.",
+          error: parsed.error.issues[0]?.message ?? "Invalid country data.",
         };
       }
       const { code, ...rest } = parsed.data;
@@ -213,7 +213,7 @@ export async function saveReferenceAction(
       if (!parsed.success) {
         return {
           ok: false,
-          error: parsed.error.issues[0]?.message ?? "Data class tidak valid.",
+          error: parsed.error.issues[0]?.message ?? "Invalid class data.",
         };
       }
       const { code, ...rest } = parsed.data;
@@ -229,7 +229,7 @@ export async function saveReferenceAction(
       if (!parsed.success) {
         return {
           ok: false,
-          error: parsed.error.issues[0]?.message ?? "Data fraksi tidak valid.",
+          error: parsed.error.issues[0]?.message ?? "Invalid faction data.",
         };
       }
       const { code, ...rest } = parsed.data;
@@ -245,7 +245,7 @@ export async function saveReferenceAction(
       if (!parsed.success) {
         return {
           ok: false,
-          error: parsed.error.issues[0]?.message ?? "Data group tidak valid.",
+          error: parsed.error.issues[0]?.message ?? "Invalid group data.",
         };
       }
       const { code, ...rest } = parsed.data;
@@ -265,7 +265,7 @@ export async function saveReferenceAction(
         return {
           ok: false,
           error:
-            parsed.error.issues[0]?.message ?? "Data sub-group tidak valid.",
+            parsed.error.issues[0]?.message ?? "Invalid sub-group data.",
         };
       }
       const { code, ...rest } = parsed.data;
@@ -281,7 +281,7 @@ export async function saveReferenceAction(
       if (!parsed.success) {
         return {
           ok: false,
-          error: parsed.error.issues[0]?.message ?? "Data rank tidak valid.",
+          error: parsed.error.issues[0]?.message ?? "Invalid rank data.",
         };
       }
       const { code, ...rest } = parsed.data;
@@ -298,7 +298,7 @@ export async function saveReferenceAction(
         return {
           ok: false,
           error:
-            parsed.error.issues[0]?.message ?? "Data manufaktur tidak valid.",
+            parsed.error.issues[0]?.message ?? "Invalid manufacturer data.",
         };
       }
       const { code, ...rest } = parsed.data;
@@ -320,11 +320,11 @@ export async function deleteReferenceAction(
   code: string
 ): Promise<ActionResult> {
   if (!REFERENCE_TABLES.has(table)) {
-    return { ok: false, error: "Tabel referensi tidak dikenal." };
+    return { ok: false, error: "Unknown reference table." };
   }
 
   const trimmed = code.trim();
-  if (!trimmed) return { ok: false, error: "Kode data tidak valid." };
+  if (!trimmed) return { ok: false, error: "Invalid record code." };
 
   const supabase = getSupabaseClient();
   const { error } = await supabase.from(table).delete().eq("code", trimmed);

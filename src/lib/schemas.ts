@@ -3,14 +3,14 @@ import { z } from "zod";
 const requiredCode = z
   .string()
   .trim()
-  .min(2, "Kode minimal 2 karakter")
-  .max(30, "Kode maksimal 30 karakter");
+  .min(2, "Code must be at least 2 characters")
+  .max(30, "Code must be at most 30 characters");
 
 const requiredName = z
   .string()
   .trim()
-  .min(1, "Nama wajib diisi")
-  .max(120, "Nama maksimal 120 karakter");
+  .min(1, "Name is required")
+  .max(120, "Name must be at most 120 characters");
 
 const optionalCode = z
   .string()
@@ -29,7 +29,7 @@ const optionalText = z
 const hexColor = z
   .string()
   .trim()
-  .regex(/^#[0-9A-Fa-f]{6}$/, "Format warna harus hex #RRGGBB")
+  .regex(/^#[0-9A-Fa-f]{6}$/, "Color must be a valid hex #RRGGBB")
   .transform((v) => v.toUpperCase());
 
 export const personnelSchema = z.object({
@@ -73,6 +73,7 @@ export const countrySchema = z.object({
 export const classTypeSchema = z.object({
   code: requiredCode,
   name: requiredName,
+  color: hexColor,
   description: optionalText,
 });
 
@@ -80,6 +81,9 @@ export const factionSchema = z.object({
   code: requiredCode,
   name: requiredName,
   description: optionalText,
+  primary_color: hexColor,
+  secondary_color: hexColor,
+  tertiary_color: hexColor,
 });
 
 export const factionGroupSchema = z.object({
@@ -87,6 +91,9 @@ export const factionGroupSchema = z.object({
   name: requiredName,
   faction_code: optionalCode,
   description: optionalText,
+  primary_color: hexColor,
+  secondary_color: hexColor,
+  tertiary_color: hexColor,
 });
 
 export const subGroupSchema = z.object({
@@ -96,6 +103,7 @@ export const subGroupSchema = z.object({
   description: optionalText,
   primary_color: hexColor,
   secondary_color: hexColor,
+  tertiary_color: hexColor,
 });
 
 export const rankLevelSchema = z.object({

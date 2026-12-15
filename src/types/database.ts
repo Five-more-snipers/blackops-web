@@ -8,12 +8,16 @@ export type Faction = {
   code: string;
   name: string;
   description: string | null;
+  primary_color: string;
+  secondary_color: string;
+  tertiary_color: string;
 };
 
 export type ClassType = {
   code: string;
   name: string;
   description: string | null;
+  color: string;
 };
 
 export type FactionGroup = {
@@ -21,6 +25,9 @@ export type FactionGroup = {
   name: string;
   faction_code: string | null;
   description: string | null;
+  primary_color: string;
+  secondary_color: string;
+  tertiary_color: string;
 };
 
 export type SubGroup = {
@@ -30,6 +37,7 @@ export type SubGroup = {
   description: string | null;
   primary_color: string;
   secondary_color: string;
+  tertiary_color: string;
 };
 
 export type RankLevel = {
@@ -100,13 +108,37 @@ export type Database = {
       >;
       faction: TableDefinition<
         Faction,
-        { code: string; name: string; description?: string | null },
-        { code?: string; name?: string; description?: string | null }
+        {
+          code: string;
+          name: string;
+          description?: string | null;
+          primary_color?: string;
+          secondary_color?: string;
+          tertiary_color?: string;
+        },
+        {
+          code?: string;
+          name?: string;
+          description?: string | null;
+          primary_color?: string;
+          secondary_color?: string;
+          tertiary_color?: string;
+        }
       >;
       class_type: TableDefinition<
         ClassType,
-        { code: string; name: string; description?: string | null },
-        { code?: string; name?: string; description?: string | null }
+        {
+          code: string;
+          name: string;
+          description?: string | null;
+          color?: string;
+        },
+        {
+          code?: string;
+          name?: string;
+          description?: string | null;
+          color?: string;
+        }
       >;
       faction_group: TableDefinition<
         FactionGroup,
@@ -115,12 +147,18 @@ export type Database = {
           name: string;
           faction_code?: string | null;
           description?: string | null;
+          primary_color?: string;
+          secondary_color?: string;
+          tertiary_color?: string;
         },
         {
           code?: string;
           name?: string;
           faction_code?: string | null;
           description?: string | null;
+          primary_color?: string;
+          secondary_color?: string;
+          tertiary_color?: string;
         }
       >;
       sub_group: TableDefinition<
@@ -132,6 +170,7 @@ export type Database = {
           description?: string | null;
           primary_color?: string;
           secondary_color?: string;
+          tertiary_color?: string;
         },
         {
           code?: string;
@@ -140,6 +179,7 @@ export type Database = {
           description?: string | null;
           primary_color?: string;
           secondary_color?: string;
+          tertiary_color?: string;
         }
       >;
       rank_level: TableDefinition<

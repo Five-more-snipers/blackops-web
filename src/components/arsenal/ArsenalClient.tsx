@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Crosshair,
+  Eye,
   Loader2,
   Pencil,
   Plus,
@@ -21,8 +22,10 @@ import {
 import { cn, suggestNextCode } from "@/lib/utils";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
+import { ClassBadge } from "@/components/ui/ClassBadge";
 import type {
   ClassType,
+  Country,
   GadgetView,
   Manufacturer,
   WeaponView,
@@ -32,6 +35,7 @@ interface ArsenalClientProps {
   weapons: WeaponView[];
   gadgets: GadgetView[];
   manufacturers: Manufacturer[];
+  countries: Country[];
   classTypes: ClassType[];
 }
 
@@ -49,6 +53,7 @@ export function ArsenalClient({
   weapons,
   gadgets,
   manufacturers,
+  countries,
   classTypes,
 }: ArsenalClientProps) {
   const router = useRouter();
@@ -57,6 +62,12 @@ export function ArsenalClient({
   const [search, setSearch] = useState("");
   const [manufacturerFilter, setManufacturerFilter] = useState("");
   const [classFilter, setClassFilter] = useState("");
+
+  const [detailTarget, setDetailTarget] = useState<
+    | { type: "weapon"; item: WeaponView }
+    | { type: "gadget"; item: GadgetView }
+    | null
+  >(null);
 
   const [formMode, setFormMode] = useState<"create" | "edit" | null>(null);
   const [form, setForm] = useState<ArsenalFormState>({
@@ -74,6 +85,11 @@ export function ArsenalClient({
     name: string;
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  const countryMap = useMemo(
+    () => new Map(countries.map((c) => [c.code, c])),
+    [countries]
+  );
 
   const filteredWeapons = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -177,12 +193,12 @@ export function ArsenalClient({
     setSubmitting(false);
 
     if (!res.ok) {
-      toast.error(res.error ?? "Gagal menyimpan item arsenal.");
+      toast.error(res.error ?? "Failed to save arsenal item.");
       return;
     }
 
     toast.success(
-      `${tab === "weapon" ? "Weapon" : "Gadget"} ${form.code} berhasil disimpan.`
+      `${tab === "weapon" ? "Weapon" : "Gadget"} ${form.code} saved.`
     );
     setFormMode(null);
     router.refresh();
@@ -198,11 +214,11 @@ export function ArsenalClient({
     setDeleting(false);
 
     if (!res.ok) {
-      toast.error(res.error ?? "Gagal menghapus item arsenal.");
+      toast.error(res.error ?? "Failed to delete arsenal item.");
       return;
     }
 
-    toast.success(`${deleteTarget.code} berhasil dihapus.`);
+    toast.success(`${deleteTarget.code} deleted.`);
     setDeleteTarget(null);
     router.refresh();
   };
@@ -215,7 +231,7 @@ export function ArsenalClient({
             Arsenal &amp; Tactical Equipment
           </h1>
           <p className="text-xs text-zinc-400">
-            {weapons.length} weapons • {gadgets.length} gadgets terdaftar
+            {weapons.length} weapons • {gadgets.length} gadgets registered
           </p>
         </div>
 
@@ -225,7 +241,7 @@ export function ArsenalClient({
           className="inline-flex items-center gap-1.5 self-start rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400 sm:self-auto"
         >
           <Plus className="h-4 w-4" />
-          Tambah {tab === "weapon" ? "Weapon" : "Gadget"}
+          Add {tab === "weapon" ? "Weapon" : "Gadget"}
         </button>
       </div>
 
@@ -266,7 +282,7 @@ export function ArsenalClient({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari kode atau nama..."
+              placeholder="Search code or name..."
               className="rounded-lg border border-zinc-800 bg-[#111216] py-2 pr-3 pl-9 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500/60 focus:outline-none"
             />
           </div>
@@ -276,7 +292,7 @@ export function ArsenalClient({
             onChange={(e) => setManufacturerFilter(e.target.value)}
             className="rounded-lg border border-zinc-800 bg-[#111216] px-3 py-2 text-xs text-zinc-200 focus:border-amber-500/60 focus:outline-none"
           >
-            <option value="">Semua Manufacturer</option>
+            <option value="">All Manufacturers</option>
             {manufacturers.map((m) => (
               <option key={m.code} value={m.code}>
                 {m.name} ({m.code})
@@ -290,7 +306,7 @@ export function ArsenalClient({
               onChange={(e) => setClassFilter(e.target.value)}
               className="rounded-lg border border-zinc-800 bg-[#111216] px-3 py-2 text-xs text-zinc-200 focus:border-amber-500/60 focus:outline-none"
             >
-              <option value="">Semua Class</option>
+              <option value="">All Classes</option>
               {classTypes.map((c) => (
                 <option key={c.code} value={c.code}>
                   {c.name}
@@ -306,11 +322,11 @@ export function ArsenalClient({
           {filteredWeapons.map((w) => (
             <div
               key={w.code}
-              className="flex flex-col justify-between rounded-xl border border-zinc-800/90 bg-[#111216] p-4"
+              className="flex flex-col justify-between overflow-hidden rounded-xl border border-zinc-800/90 bg-[#111216] transition hover:border-zinc-700"
             >
-              <div className="space-y-2">
+              <div className="space-y-2.5 p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <div className="font-mono text-xs text-amber-400">
                       {w.code}
                     </div>
@@ -318,7 +334,7 @@ export function ArsenalClient({
                       {w.name}
                     </h3>
                   </div>
-                  <div className="flex gap-1">
+                  <div className="flex shrink-0 gap-1">
                     <button
                       type="button"
                       onClick={() => openEditWeapon(w)}
@@ -336,7 +352,7 @@ export function ArsenalClient({
                           name: w.name,
                         })
                       }
-                      title="Hapus Weapon"
+                      title="Delete Weapon"
                       className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:text-red-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -345,83 +361,179 @@ export function ArsenalClient({
                 </div>
 
                 <div className="inline-block rounded bg-zinc-900 px-2 py-0.5 text-[11px] text-zinc-300">
-                  {w.manufacturer?.name ?? "Manufacturer tidak diketahui"}
+                  {w.manufacturer?.name ?? "Unknown Manufacturer"}
                 </div>
 
-                <p className="text-xs leading-relaxed text-zinc-400">
-                  {w.description ?? "Tidak ada deskripsi."}
+                <p className="line-clamp-3 text-xs leading-relaxed text-zinc-400">
+                  {w.description ?? "No description."}
                 </p>
+              </div>
+
+              <div className="border-t border-zinc-800/70 bg-zinc-950/40 px-4 py-2.5">
+                <button
+                  type="button"
+                  onClick={() => setDetailTarget({ type: "weapon", item: w })}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-400 transition hover:text-amber-300"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  Read More
+                </button>
               </div>
             </div>
           ))}
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredGadgets.map((g) => (
-            <div
-              key={g.code}
-              className="flex flex-col justify-between rounded-xl border border-zinc-800/90 bg-[#111216] p-4"
-            >
-              <div className="space-y-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="font-mono text-xs text-cyan-400">
-                      {g.code}
+          {filteredGadgets.map((g) => {
+            const classColor = g.class_type?.color ?? "#3f3f46";
+            return (
+              <div
+                key={g.code}
+                className="flex flex-col justify-between overflow-hidden rounded-xl border border-zinc-800/90 bg-[#111216] transition hover:border-zinc-700"
+              >
+                <div>
+                  <div
+                    className="h-1 w-full"
+                    style={{ backgroundColor: classColor }}
+                  />
+                  <div className="space-y-2.5 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-mono text-xs text-cyan-400">
+                          {g.code}
+                        </div>
+                        <h3 className="text-sm font-semibold text-zinc-100">
+                          {g.name}
+                        </h3>
+                      </div>
+                      <div className="flex shrink-0 gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openEditGadget(g)}
+                          title="Edit Gadget"
+                          className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:text-amber-300"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDeleteTarget({
+                              type: "gadget",
+                              code: g.code,
+                              name: g.name,
+                            })
+                          }
+                          title="Delete Gadget"
+                          className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:text-red-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <h3 className="text-sm font-semibold text-zinc-100">
-                      {g.name}
-                    </h3>
-                  </div>
-                  <div className="flex gap-1">
-                    <button
-                      type="button"
-                      onClick={() => openEditGadget(g)}
-                      title="Edit Gadget"
-                      className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:text-amber-300"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDeleteTarget({
-                          type: "gadget",
-                          code: g.code,
-                          name: g.name,
-                        })
-                      }
-                      title="Hapus Gadget"
-                      className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:text-red-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <ClassBadge classType={g.class_type} />
+                      <span className="rounded bg-zinc-900 px-2 py-0.5 text-zinc-300">
+                        {g.manufacturer?.name ?? "No Manufacturer"}
+                      </span>
+                    </div>
+
+                    <p className="line-clamp-3 text-xs leading-relaxed text-zinc-400">
+                      {g.description ?? "No description."}
+                    </p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5 text-[11px]">
-                  <span className="rounded bg-zinc-900 px-2 py-0.5 text-zinc-300">
-                    {g.manufacturer?.name ?? "No Manufacturer"}
-                  </span>
-                  {g.class_type && (
-                    <span className="rounded border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-cyan-300">
-                      {g.class_type.name}
-                    </span>
-                  )}
+                <div className="border-t border-zinc-800/70 bg-zinc-950/40 px-4 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setDetailTarget({ type: "gadget", item: g })}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-400 transition hover:text-amber-300"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    Read More
+                  </button>
                 </div>
-
-                <p className="text-xs leading-relaxed text-zinc-400">
-                  {g.description ?? "Tidak ada deskripsi."}
-                </p>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
+
+      {/* Arsenal Item Detail Modal */}
+      <Modal
+        open={detailTarget !== null}
+        onClose={() => setDetailTarget(null)}
+        title={detailTarget?.item.name ?? "Arsenal Detail"}
+        subtitle={
+          detailTarget
+            ? `${detailTarget.item.code} • ${
+                detailTarget.type === "weapon" ? "WEAPON" : "GADGET"
+              }`
+            : undefined
+        }
+        accentPrimary={
+          detailTarget?.type === "gadget"
+            ? (detailTarget.item.class_type?.color ?? "#06b6d4")
+            : "#f59e0b"
+        }
+        accentSecondary="#27272a"
+        maxWidthClass="max-w-xl"
+      >
+        {detailTarget && (
+          <div className="space-y-4 text-xs">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3 space-y-1">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                  Manufacturer
+                </div>
+                <div className="font-medium text-zinc-100">
+                  {detailTarget.item.manufacturer?.name ?? "Unknown"}
+                </div>
+                {detailTarget.item.manufacturer?.country_code && (
+                  <div className="text-[11px] text-zinc-400">
+                    Origin:{" "}
+                    {countryMap.get(detailTarget.item.manufacturer.country_code)
+                      ?.name ?? detailTarget.item.manufacturer.country_code}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3 space-y-1.5">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                  Classification
+                </div>
+                {detailTarget.type === "gadget" ? (
+                  <div>
+                    {detailTarget.item.class_type ? (
+                      <ClassBadge classType={detailTarget.item.class_type} />
+                    ) : (
+                      <span className="text-zinc-300">General / All Classes</span>
+                    )}
+                  </div>
+                ) : (
+                  <div className="text-zinc-200">Firearm / Primary-Secondary</div>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3.5">
+              <div className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                Technical Specification &amp; Notes
+              </div>
+              <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-200">
+                {detailTarget.item.description ?? "No description provided."}
+              </p>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       <Modal
         open={formMode !== null}
         onClose={() => !submitting && setFormMode(null)}
-        title={`${formMode === "create" ? "Tambah" : "Edit"} ${
+        title={`${formMode === "create" ? "Add" : "Edit"} ${
           tab === "weapon" ? "Weapon" : "Gadget"
         }`}
         subtitle={form.code}
@@ -430,7 +542,7 @@ export function ArsenalClient({
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Kode *</span>
+              <span className="font-medium text-zinc-300">Code *</span>
               <input
                 required
                 readOnly={formMode === "edit"}
@@ -441,7 +553,7 @@ export function ArsenalClient({
             </label>
 
             <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Nama *</span>
+              <span className="font-medium text-zinc-300">Name *</span>
               <input
                 required
                 value={form.name}
@@ -466,7 +578,7 @@ export function ArsenalClient({
                 }
                 className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
               >
-                <option value="">— Tidak dipilih —</option>
+                <option value="">— Not selected —</option>
                 {manufacturers.map((m) => (
                   <option key={m.code} value={m.code}>
                     {m.name} ({m.code})
@@ -485,7 +597,7 @@ export function ArsenalClient({
                   }
                   className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
                 >
-                  <option value="">— Semua / Umum —</option>
+                  <option value="">— All / General —</option>
                   {classTypes.map((c) => (
                     <option key={c.code} value={c.code}>
                       {c.name} ({c.code})
@@ -497,7 +609,7 @@ export function ArsenalClient({
           </div>
 
           <label className="block space-y-1">
-            <span className="font-medium text-zinc-300">Deskripsi</span>
+            <span className="font-medium text-zinc-300">Description</span>
             <textarea
               rows={3}
               value={form.description}
@@ -515,7 +627,7 @@ export function ArsenalClient({
               onClick={() => setFormMode(null)}
               className="rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 font-medium text-zinc-200 hover:bg-zinc-800"
             >
-              Batal
+              Cancel
             </button>
             <button
               type="submit"
@@ -523,7 +635,7 @@ export function ArsenalClient({
               className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
             >
               {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Simpan
+              Save
             </button>
           </div>
         </form>
@@ -536,7 +648,7 @@ export function ArsenalClient({
         loading={deleting}
         itemLabel={deleteTarget?.name ?? ""}
         itemCode={deleteTarget?.code ?? ""}
-        warningText="Jika item ini masih dipakai di loadout personel, penghapusan akan ditolak oleh FK Postgres."
+        warningText="If this item is still assigned to a personnel loadout, Postgres FK constraints will block deletion."
       />
     </div>
   );

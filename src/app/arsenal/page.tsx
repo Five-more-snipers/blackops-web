@@ -11,6 +11,7 @@ export default async function ArsenalPage() {
       weapons={data.weapons}
       gadgets={data.gadgets}
       manufacturers={data.manufacturers}
+      countries={data.countries}
       classTypes={data.classTypes}
     />
   );

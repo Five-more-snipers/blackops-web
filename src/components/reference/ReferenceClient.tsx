@@ -39,28 +39,42 @@ interface TableMeta {
   pad: number;
   relationField?: "country_code" | "faction_code" | "group_code";
   relationLabel?: string;
+  hasSingleColor?: boolean;
   hasColors?: boolean;
 }
 
 const TABLE_CONFIGS: TableMeta[] = [
   { key: "country", label: "Countries", prefix: "N", pad: 3 },
-  { key: "class_type", label: "Classes", prefix: "C", pad: 3 },
+  {
+    key: "class_type",
+    label: "Classes",
+    prefix: "C",
+    pad: 3,
+    hasSingleColor: true,
+  },
   {
     key: "manufacturer",
     label: "Manufacturers",
     prefix: "M",
     pad: 3,
     relationField: "country_code",
-    relationLabel: "Negara",
+    relationLabel: "Country",
   },
-  { key: "faction", label: "Factions", prefix: "F", pad: 4 },
+  {
+    key: "faction",
+    label: "Factions",
+    prefix: "F",
+    pad: 4,
+    hasColors: true,
+  },
   {
     key: "faction_group",
     label: "Faction Groups",
     prefix: "G",
     pad: 4,
     relationField: "faction_code",
-    relationLabel: "Fraksi",
+    relationLabel: "Faction",
+    hasColors: true,
   },
   {
     key: "sub_group",
@@ -77,7 +91,7 @@ const TABLE_CONFIGS: TableMeta[] = [
     prefix: "R",
     pad: 3,
     relationField: "faction_code",
-    relationLabel: "Fraksi",
+    relationLabel: "Faction",
   },
 ];
 
@@ -88,16 +102,20 @@ interface GenericRow {
   country_code?: string | null;
   faction_code?: string | null;
   group_code?: string | null;
+  color?: string;
   primary_color?: string;
   secondary_color?: string;
+  tertiary_color?: string;
 }
 
 interface RefFormState {
   code: string;
   name: string;
   relation_code: string;
+  color: string;
   primary_color: string;
   secondary_color: string;
+  tertiary_color: string;
   description: string;
 }
 
@@ -119,8 +137,10 @@ export function ReferenceClient({
     code: "",
     name: "",
     relation_code: "",
+    color: "#F59E0B",
     primary_color: "#FBC02D",
     secondary_color: "#212121",
+    tertiary_color: "#1E293B",
     description: "",
   });
   const [submitting, setSubmitting] = useState(false);
@@ -191,8 +211,10 @@ export function ReferenceClient({
       ),
       name: "",
       relation_code: "",
+      color: "#F59E0B",
       primary_color: "#FBC02D",
       secondary_color: "#212121",
+      tertiary_color: "#1E293B",
       description: "",
     });
     setFormMode("create");
@@ -206,8 +228,10 @@ export function ReferenceClient({
       code: row.code,
       name: row.name,
       relation_code: relVal,
+      color: row.color ?? "#F59E0B",
       primary_color: row.primary_color ?? "#FBC02D",
       secondary_color: row.secondary_color ?? "#212121",
+      tertiary_color: row.tertiary_color ?? "#1E293B",
       description: row.description ?? "",
     });
     setFormMode("edit");
@@ -226,9 +250,13 @@ export function ReferenceClient({
     if (activeMeta.relationField) {
       payload[activeMeta.relationField] = form.relation_code;
     }
+    if (activeMeta.hasSingleColor) {
+      payload.color = form.color;
+    }
     if (activeMeta.hasColors) {
       payload.primary_color = form.primary_color;
       payload.secondary_color = form.secondary_color;
+      payload.tertiary_color = form.tertiary_color;
     }
 
     setSubmitting(true);
@@ -236,11 +264,11 @@ export function ReferenceClient({
     setSubmitting(false);
 
     if (!res.ok) {
-      toast.error(res.error ?? "Gagal menyimpan data master.");
+      toast.error(res.error ?? "Failed to save reference record.");
       return;
     }
 
-    toast.success(`${activeMeta.label} (${form.code}) berhasil disimpan.`);
+    toast.success(`${activeMeta.label} (${form.code}) saved.`);
     setFormMode(null);
     router.refresh();
   };
@@ -252,11 +280,11 @@ export function ReferenceClient({
     setDeleting(false);
 
     if (!res.ok) {
-      toast.error(res.error ?? "Gagal menghapus data master.");
+      toast.error(res.error ?? "Failed to delete reference record.");
       return;
     }
 
-    toast.success(`${deleteTarget.code} berhasil dihapus.`);
+    toast.success(`${deleteTarget.code} deleted.`);
     setDeleteTarget(null);
     router.refresh();
   };
@@ -269,7 +297,7 @@ export function ReferenceClient({
             Master &amp; Reference Data
           </h1>
           <p className="text-xs text-zinc-400">
-            CRUD ringan untuk 7 tabel referensi pendukung Blackops.
+            Lightweight CRUD for the 7 Blackops reference tables.
           </p>
         </div>
 
@@ -279,7 +307,7 @@ export function ReferenceClient({
           className="inline-flex items-center gap-1.5 self-start rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400 sm:self-auto"
         >
           <Plus className="h-4 w-4" />
-          Tambah {activeMeta.label}
+          Add {activeMeta.label}
         </button>
       </div>
 
@@ -310,7 +338,7 @@ export function ReferenceClient({
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder={`Cari di ${activeMeta.label}...`}
+          placeholder={`Search in ${activeMeta.label}...`}
           className="w-full rounded-lg border border-zinc-800 bg-[#111216] py-2 pr-3 pl-9 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500/60 focus:outline-none"
         />
       </div>
@@ -320,14 +348,17 @@ export function ReferenceClient({
           <table className="w-full border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-zinc-800 bg-zinc-950/80 text-[11px] uppercase tracking-wider text-zinc-400">
-                <th className="px-4 py-3">Kode</th>
-                <th className="px-4 py-3">Nama</th>
+                <th className="px-4 py-3">Code</th>
+                <th className="px-4 py-3">Name</th>
                 {activeMeta.relationLabel && (
                   <th className="px-4 py-3">{activeMeta.relationLabel}</th>
                 )}
-                {activeMeta.hasColors && <th className="px-4 py-3">Warna</th>}
-                <th className="px-4 py-3">Deskripsi</th>
-                <th className="px-4 py-3 text-right">Aksi</th>
+                {activeMeta.hasSingleColor && (
+                  <th className="px-4 py-3">Color</th>
+                )}
+                {activeMeta.hasColors && <th className="px-4 py-3">Colors</th>}
+                <th className="px-4 py-3">Description</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/70">
@@ -353,19 +384,41 @@ export function ReferenceClient({
                           : "—"}
                       </td>
                     )}
-                    {activeMeta.hasColors && (
+                    {activeMeta.hasSingleColor && (
                       <td className="px-4 py-3 whitespace-nowrap">
                         <div className="inline-flex items-center gap-2 font-mono text-[11px] text-zinc-300">
                           <span
                             className="inline-block h-4 w-4 rounded border border-zinc-700"
-                            style={{ backgroundColor: row.primary_color }}
+                            style={{
+                              backgroundColor: row.color ?? "#94A3B8",
+                            }}
                           />
-                          <span>{row.primary_color}</span>
+                          <span>{row.color ?? "#94A3B8"}</span>
+                        </div>
+                      </td>
+                    )}
+                    {activeMeta.hasColors && (
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5 font-mono text-[11px] text-zinc-300">
+                          <span
+                            className="inline-block h-4 w-4 rounded border border-zinc-700"
+                            style={{ backgroundColor: row.primary_color }}
+                            title={`Primary: ${row.primary_color}`}
+                          />
                           <span
                             className="inline-block h-4 w-4 rounded border border-zinc-700"
                             style={{ backgroundColor: row.secondary_color }}
+                            title={`Secondary: ${row.secondary_color}`}
                           />
-                          <span>{row.secondary_color}</span>
+                          <span
+                            className="inline-block h-4 w-4 rounded border border-zinc-700"
+                            style={{ backgroundColor: row.tertiary_color }}
+                            title={`Tertiary: ${row.tertiary_color}`}
+                          />
+                          <span className="text-[10px] text-zinc-400">
+                            {row.primary_color} / {row.secondary_color} /{" "}
+                            {row.tertiary_color}
+                          </span>
                         </div>
                       </td>
                     )}
@@ -385,7 +438,7 @@ export function ReferenceClient({
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(row)}
-                          title="Hapus"
+                          title="Delete"
                           className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-300 transition hover:text-red-400"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -403,14 +456,14 @@ export function ReferenceClient({
       <Modal
         open={formMode !== null}
         onClose={() => !submitting && setFormMode(null)}
-        title={`${formMode === "create" ? "Tambah" : "Edit"} ${activeMeta.label}`}
+        title={`${formMode === "create" ? "Add" : "Edit"} ${activeMeta.label}`}
         subtitle={form.code}
         maxWidthClass="max-w-lg"
       >
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Kode *</span>
+              <span className="font-medium text-zinc-300">Code *</span>
               <input
                 required
                 readOnly={formMode === "edit"}
@@ -421,7 +474,7 @@ export function ReferenceClient({
             </label>
 
             <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Nama *</span>
+              <span className="font-medium text-zinc-300">Name *</span>
               <input
                 required
                 value={form.name}
@@ -443,7 +496,7 @@ export function ReferenceClient({
                 }
                 className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
               >
-                <option value="">— Tidak dipilih —</option>
+                <option value="">— Not selected —</option>
                 {relationOptions.map((opt) => (
                   <option key={opt.code} value={opt.code}>
                     {opt.name} ({opt.code})
@@ -453,8 +506,34 @@ export function ReferenceClient({
             </label>
           )}
 
+          {activeMeta.hasSingleColor && (
+            <label className="block space-y-1">
+              <span className="font-medium text-zinc-300">Class Color *</span>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={form.color}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      color: e.target.value.toUpperCase(),
+                    })
+                  }
+                  className="h-9 w-12 cursor-pointer rounded border border-zinc-800 bg-zinc-950 p-1"
+                />
+                <input
+                  required
+                  value={form.color}
+                  onChange={(e) => setForm({ ...form, color: e.target.value })}
+                  placeholder="#F59E0B"
+                  className="flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+                />
+              </div>
+            </label>
+          )}
+
           {activeMeta.hasColors && (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               <label className="space-y-1">
                 <span className="font-medium text-zinc-300">
                   Primary Color *
@@ -469,7 +548,7 @@ export function ReferenceClient({
                         primary_color: e.target.value.toUpperCase(),
                       })
                     }
-                    className="h-9 w-12 cursor-pointer rounded border border-zinc-800 bg-zinc-950 p-1"
+                    className="h-9 w-10 cursor-pointer rounded border border-zinc-800 bg-zinc-950 p-1"
                   />
                   <input
                     required
@@ -478,7 +557,7 @@ export function ReferenceClient({
                       setForm({ ...form, primary_color: e.target.value })
                     }
                     placeholder="#FBC02D"
-                    className="flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+                    className="min-w-0 flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-2 font-mono text-zinc-100 focus:border-amber-500/60 focus:outline-none"
                   />
                 </div>
               </label>
@@ -497,7 +576,7 @@ export function ReferenceClient({
                         secondary_color: e.target.value.toUpperCase(),
                       })
                     }
-                    className="h-9 w-12 cursor-pointer rounded border border-zinc-800 bg-zinc-950 p-1"
+                    className="h-9 w-10 cursor-pointer rounded border border-zinc-800 bg-zinc-950 p-1"
                   />
                   <input
                     required
@@ -506,7 +585,35 @@ export function ReferenceClient({
                       setForm({ ...form, secondary_color: e.target.value })
                     }
                     placeholder="#212121"
-                    className="flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+                    className="min-w-0 flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-2 font-mono text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+                  />
+                </div>
+              </label>
+
+              <label className="space-y-1">
+                <span className="font-medium text-zinc-300">
+                  Tertiary Color *
+                </span>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={form.tertiary_color}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        tertiary_color: e.target.value.toUpperCase(),
+                      })
+                    }
+                    className="h-9 w-10 cursor-pointer rounded border border-zinc-800 bg-zinc-950 p-1"
+                  />
+                  <input
+                    required
+                    value={form.tertiary_color}
+                    onChange={(e) =>
+                      setForm({ ...form, tertiary_color: e.target.value })
+                    }
+                    placeholder="#1E293B"
+                    className="min-w-0 flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-2 font-mono text-zinc-100 focus:border-amber-500/60 focus:outline-none"
                   />
                 </div>
               </label>
@@ -514,7 +621,7 @@ export function ReferenceClient({
           )}
 
           <label className="block space-y-1">
-            <span className="font-medium text-zinc-300">Deskripsi</span>
+            <span className="font-medium text-zinc-300">Description</span>
             <textarea
               rows={3}
               value={form.description}
@@ -532,7 +639,7 @@ export function ReferenceClient({
               onClick={() => setFormMode(null)}
               className="rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 font-medium text-zinc-200 hover:bg-zinc-800"
             >
-              Batal
+              Cancel
             </button>
             <button
               type="submit"
@@ -540,7 +647,7 @@ export function ReferenceClient({
               className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
             >
               {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              Simpan
+              Save
             </button>
           </div>
         </form>
@@ -553,7 +660,7 @@ export function ReferenceClient({
         loading={deleting}
         itemLabel={deleteTarget?.name ?? ""}
         itemCode={deleteTarget?.code ?? ""}
-        warningText="Jika data referensi ini masih dirujuk oleh tabel lain, penghapusan akan ditolak oleh FK Postgres."
+        warningText="If this reference record is still used by another table, Postgres FK constraints will block deletion."
       />
     </div>
   );
