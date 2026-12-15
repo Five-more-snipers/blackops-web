@@ -67,7 +67,7 @@ export async function getDashboardData(): Promise<BlackopsSnapshot> {
     supabase
       .from("sub_group")
       .select(
-        "code, name, group_code, description, primary_color, secondary_color, tertiary_color"
+        "code, name, group_code, description, primary_color, secondary_color"
       )
       .order("code", { ascending: true }),
     supabase
@@ -212,7 +212,7 @@ export async function getPersonnelPageData(): Promise<{
     supabase
       .from("sub_group")
       .select(
-        "code, name, group_code, description, primary_color, secondary_color, tertiary_color"
+        "code, name, group_code, description, primary_color, secondary_color"
       )
       .order("code", { ascending: true }),
     supabase
@@ -410,7 +410,7 @@ export async function getFactionsPageData(): Promise<{
     supabase
       .from("sub_group")
       .select(
-        "code, name, group_code, description, primary_color, secondary_color, tertiary_color"
+        "code, name, group_code, description, primary_color, secondary_color"
       )
       .order("code", { ascending: true }),
     supabase
@@ -493,7 +493,7 @@ export async function getReferencePageData(): Promise<{
     supabase
       .from("sub_group")
       .select(
-        "code, name, group_code, description, primary_color, secondary_color, tertiary_color"
+        "code, name, group_code, description, primary_color, secondary_color"
       )
       .order("code", { ascending: true }),
     supabase

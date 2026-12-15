@@ -364,7 +364,6 @@ export function FactionsClient({
                                           <TriColorBar
                                             primary={sg.primary_color}
                                             secondary={sg.secondary_color}
-                                            tertiary={sg.tertiary_color}
                                           />
 
                                           <div className="space-y-2 p-3">
@@ -379,8 +378,7 @@ export function FactionsClient({
 
                                             <div className="font-mono text-[10px] text-zinc-500">
                                               {sg.code} • {sg.primary_color} /{" "}
-                                              {sg.secondary_color} /{" "}
-                                              {sg.tertiary_color}
+                                              {sg.secondary_color}
                                             </div>
 
                                             <p

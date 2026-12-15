@@ -4,14 +4,13 @@ import type { PersonnelView } from "@/types/database";
 export interface TriColor {
   primary: string;
   secondary: string;
-  tertiary: string;
+  tertiary?: string;
 }
 
 export function resolvePersonnelColors(p: {
   sub_group?: {
     primary_color: string;
     secondary_color: string;
-    tertiary_color: string;
   } | null;
   group?: {
     primary_color: string;
@@ -24,11 +23,23 @@ export function resolvePersonnelColors(p: {
     tertiary_color: string;
   } | null;
 }): TriColor {
-  const source = p.sub_group ?? p.group ?? p.faction;
+  if (p.sub_group) {
+    return {
+      primary: p.sub_group.primary_color,
+      secondary: p.sub_group.secondary_color,
+    };
+  }
+  const source = p.group ?? p.faction;
+  if (source) {
+    return {
+      primary: source.primary_color,
+      secondary: source.secondary_color,
+      tertiary: source.tertiary_color,
+    };
+  }
   return {
-    primary: source?.primary_color ?? "#3f3f46",
-    secondary: source?.secondary_color ?? "#27272a",
-    tertiary: source?.tertiary_color ?? "#18181b",
+    primary: "#3f3f46",
+    secondary: "#18181b",
   };
 }
 
@@ -47,7 +58,7 @@ export function TriColorBar({
 }: {
   primary: string;
   secondary: string;
-  tertiary: string;
+  tertiary?: string;
   heightClass?: string;
   className?: string;
 }) {
@@ -55,7 +66,9 @@ export function TriColorBar({
     <div className={cn("flex w-full shrink-0", heightClass, className)}>
       <div className="h-full flex-1" style={{ backgroundColor: primary }} />
       <div className="h-full flex-1" style={{ backgroundColor: secondary }} />
-      <div className="h-full flex-1" style={{ backgroundColor: tertiary }} />
+      {tertiary && (
+        <div className="h-full flex-1" style={{ backgroundColor: tertiary }} />
+      )}
     </div>
   );
 }
@@ -69,7 +82,7 @@ export function TriColorSwatches({
 }: {
   primary: string;
   secondary: string;
-  tertiary: string;
+  tertiary?: string;
   showHex?: boolean;
   className?: string;
 }) {
@@ -80,17 +93,28 @@ export function TriColorSwatches({
         className
       )}
     >
-      <div className="flex h-4 w-7 shrink-0 overflow-hidden rounded border border-zinc-700">
+      <div
+        className={cn(
+          "flex h-4 shrink-0 overflow-hidden rounded border border-zinc-700",
+          tertiary ? "w-7" : "w-5"
+        )}
+      >
         <span className="h-full flex-1" style={{ backgroundColor: primary }} />
         <span
           className="h-full flex-1"
           style={{ backgroundColor: secondary }}
         />
-        <span className="h-full flex-1" style={{ backgroundColor: tertiary }} />
+        {tertiary && (
+          <span
+            className="h-full flex-1"
+            style={{ backgroundColor: tertiary }}
+          />
+        )}
       </div>
       {showHex && (
         <span className="truncate">
-          {primary} / {secondary} / {tertiary}
+          {primary} / {secondary}
+          {tertiary ? ` / ${tertiary}` : ""}
         </span>
       )}
     </div>

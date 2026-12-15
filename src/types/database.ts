@@ -37,7 +37,6 @@ export type SubGroup = {
   description: string | null;
   primary_color: string;
   secondary_color: string;
-  tertiary_color: string;
 };
 
 export type RankLevel = {
@@ -170,7 +169,6 @@ export type Database = {
           description?: string | null;
           primary_color?: string;
           secondary_color?: string;
-          tertiary_color?: string;
         },
         {
           code?: string;
@@ -179,7 +177,6 @@ export type Database = {
           description?: string | null;
           primary_color?: string;
           secondary_color?: string;
-          tertiary_color?: string;
         }
       >;
       rank_level: TableDefinition<

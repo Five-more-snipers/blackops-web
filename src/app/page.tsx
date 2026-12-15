@@ -239,15 +239,13 @@ export default async function OverviewPage() {
                     <TriColorSwatches
                       primary={sg.primary_color}
                       secondary={sg.secondary_color}
-                      tertiary={sg.tertiary_color}
                     />
                     <div className="min-w-0">
                       <div className="truncate text-xs font-medium text-zinc-200">
                         {sg.name}
                       </div>
                       <div className="truncate font-mono text-[10px] text-zinc-500">
-                        {sg.code} • {sg.primary_color} / {sg.secondary_color} /{" "}
-                        {sg.tertiary_color}
+                        {sg.code} • {sg.primary_color} / {sg.secondary_color}
                       </div>
                     </div>
                   </div>

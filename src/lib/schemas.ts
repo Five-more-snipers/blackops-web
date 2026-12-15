@@ -103,7 +103,6 @@ export const subGroupSchema = z.object({
   description: optionalText,
   primary_color: hexColor,
   secondary_color: hexColor,
-  tertiary_color: hexColor,
 });
 
 export const rankLevelSchema = z.object({

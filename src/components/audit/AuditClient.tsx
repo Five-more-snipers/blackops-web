@@ -198,7 +198,6 @@ export function AuditClient({ snapshot, report }: AuditClientProps) {
           description: sg.description ?? "",
           primary_color: sg.primary_color,
           secondary_color: sg.secondary_color,
-          tertiary_color: sg.tertiary_color,
         });
         return;
       }
@@ -306,11 +305,11 @@ export function AuditClient({ snapshot, report }: AuditClientProps) {
       if (item.table === "class_type") {
         payload.color = fixState.color;
       }
-      if (
-        item.table === "faction" ||
-        item.table === "faction_group" ||
-        item.table === "sub_group"
-      ) {
+      if (item.table === "sub_group") {
+        payload.primary_color = fixState.primary_color;
+        payload.secondary_color = fixState.secondary_color;
+      }
+      if (item.table === "faction" || item.table === "faction_group") {
         payload.primary_color = fixState.primary_color;
         payload.secondary_color = fixState.secondary_color;
         payload.tertiary_color = fixState.tertiary_color;

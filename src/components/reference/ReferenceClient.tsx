@@ -39,8 +39,7 @@ interface TableMeta {
   pad: number;
   relationField?: "country_code" | "faction_code" | "group_code";
   relationLabel?: string;
-  hasSingleColor?: boolean;
-  hasColors?: boolean;
+  colorMode?: "single" | "dual" | "triple";
 }
 
 const TABLE_CONFIGS: TableMeta[] = [
@@ -50,7 +49,7 @@ const TABLE_CONFIGS: TableMeta[] = [
     label: "Classes",
     prefix: "C",
     pad: 3,
-    hasSingleColor: true,
+    colorMode: "single",
   },
   {
     key: "manufacturer",
@@ -65,7 +64,7 @@ const TABLE_CONFIGS: TableMeta[] = [
     label: "Factions",
     prefix: "F",
     pad: 4,
-    hasColors: true,
+    colorMode: "triple",
   },
   {
     key: "faction_group",
@@ -74,7 +73,7 @@ const TABLE_CONFIGS: TableMeta[] = [
     pad: 4,
     relationField: "faction_code",
     relationLabel: "Faction",
-    hasColors: true,
+    colorMode: "triple",
   },
   {
     key: "sub_group",
@@ -83,7 +82,7 @@ const TABLE_CONFIGS: TableMeta[] = [
     pad: 4,
     relationField: "group_code",
     relationLabel: "Group",
-    hasColors: true,
+    colorMode: "dual",
   },
   {
     key: "rank_level",
@@ -250,12 +249,17 @@ export function ReferenceClient({
     if (activeMeta.relationField) {
       payload[activeMeta.relationField] = form.relation_code;
     }
-    if (activeMeta.hasSingleColor) {
+    if (activeMeta.colorMode === "single") {
       payload.color = form.color;
     }
-    if (activeMeta.hasColors) {
+    if (
+      activeMeta.colorMode === "dual" ||
+      activeMeta.colorMode === "triple"
+    ) {
       payload.primary_color = form.primary_color;
       payload.secondary_color = form.secondary_color;
+    }
+    if (activeMeta.colorMode === "triple") {
       payload.tertiary_color = form.tertiary_color;
     }
 
@@ -353,10 +357,13 @@ export function ReferenceClient({
                 {activeMeta.relationLabel && (
                   <th className="px-4 py-3">{activeMeta.relationLabel}</th>
                 )}
-                {activeMeta.hasSingleColor && (
+                {activeMeta.colorMode === "single" && (
                   <th className="px-4 py-3">Color</th>
                 )}
-                {activeMeta.hasColors && <th className="px-4 py-3">Colors</th>}
+                {(activeMeta.colorMode === "dual" ||
+                  activeMeta.colorMode === "triple") && (
+                  <th className="px-4 py-3">Colors</th>
+                )}
                 <th className="px-4 py-3">Description</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
@@ -384,7 +391,7 @@ export function ReferenceClient({
                           : "—"}
                       </td>
                     )}
-                    {activeMeta.hasSingleColor && (
+                    {activeMeta.colorMode === "single" && (
                       <td className="px-4 py-3 whitespace-nowrap">
                         <div className="inline-flex items-center gap-2 font-mono text-[11px] text-zinc-300">
                           <span
@@ -397,7 +404,8 @@ export function ReferenceClient({
                         </div>
                       </td>
                     )}
-                    {activeMeta.hasColors && (
+                    {(activeMeta.colorMode === "dual" ||
+                      activeMeta.colorMode === "triple") && (
                       <td className="px-4 py-3 whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5 font-mono text-[11px] text-zinc-300">
                           <span
@@ -410,14 +418,18 @@ export function ReferenceClient({
                             style={{ backgroundColor: row.secondary_color }}
                             title={`Secondary: ${row.secondary_color}`}
                           />
-                          <span
-                            className="inline-block h-4 w-4 rounded border border-zinc-700"
-                            style={{ backgroundColor: row.tertiary_color }}
-                            title={`Tertiary: ${row.tertiary_color}`}
-                          />
+                          {activeMeta.colorMode === "triple" && (
+                            <span
+                              className="inline-block h-4 w-4 rounded border border-zinc-700"
+                              style={{ backgroundColor: row.tertiary_color }}
+                              title={`Tertiary: ${row.tertiary_color}`}
+                            />
+                          )}
                           <span className="text-[10px] text-zinc-400">
-                            {row.primary_color} / {row.secondary_color} /{" "}
-                            {row.tertiary_color}
+                            {row.primary_color} / {row.secondary_color}
+                            {activeMeta.colorMode === "triple"
+                              ? ` / ${row.tertiary_color}`
+                              : ""}
                           </span>
                         </div>
                       </td>
@@ -506,7 +518,7 @@ export function ReferenceClient({
             </label>
           )}
 
-          {activeMeta.hasSingleColor && (
+          {activeMeta.colorMode === "single" && (
             <label className="block space-y-1">
               <span className="font-medium text-zinc-300">Class Color *</span>
               <div className="flex items-center gap-2">
@@ -532,8 +544,16 @@ export function ReferenceClient({
             </label>
           )}
 
-          {activeMeta.hasColors && (
-            <div className="grid gap-3 sm:grid-cols-3">
+          {(activeMeta.colorMode === "dual" ||
+            activeMeta.colorMode === "triple") && (
+            <div
+              className={cn(
+                "grid gap-3",
+                activeMeta.colorMode === "triple"
+                  ? "sm:grid-cols-3"
+                  : "sm:grid-cols-2"
+              )}
+            >
               <label className="space-y-1">
                 <span className="font-medium text-zinc-300">
                   Primary Color *
@@ -590,33 +610,35 @@ export function ReferenceClient({
                 </div>
               </label>
 
-              <label className="space-y-1">
-                <span className="font-medium text-zinc-300">
-                  Tertiary Color *
-                </span>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={form.tertiary_color}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        tertiary_color: e.target.value.toUpperCase(),
-                      })
-                    }
-                    className="h-9 w-10 cursor-pointer rounded border border-zinc-800 bg-zinc-950 p-1"
-                  />
-                  <input
-                    required
-                    value={form.tertiary_color}
-                    onChange={(e) =>
-                      setForm({ ...form, tertiary_color: e.target.value })
-                    }
-                    placeholder="#1E293B"
-                    className="min-w-0 flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-2 font-mono text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                  />
-                </div>
-              </label>
+              {activeMeta.colorMode === "triple" && (
+                <label className="space-y-1">
+                  <span className="font-medium text-zinc-300">
+                    Tertiary Color *
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={form.tertiary_color}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          tertiary_color: e.target.value.toUpperCase(),
+                        })
+                      }
+                      className="h-9 w-10 cursor-pointer rounded border border-zinc-800 bg-zinc-950 p-1"
+                    />
+                    <input
+                      required
+                      value={form.tertiary_color}
+                      onChange={(e) =>
+                        setForm({ ...form, tertiary_color: e.target.value })
+                      }
+                      placeholder="#1E293B"
+                      className="min-w-0 flex-1 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-2 font-mono text-zinc-100 focus:border-amber-500/60 focus:outline-none"
+                    />
+                  </div>
+                </label>
+              )}
             </div>
           )}
 
