@@ -42,5 +42,11 @@ env
 *.tsbuildinfo
 next-env.d.ts
 
+# robot framework automation artifacts
+/automation/.venv/
+/automation/results/
+/automation/**/__pycache__/
+*.pyc
+
 .vercel
 .env*

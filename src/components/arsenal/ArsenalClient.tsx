@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Crosshair,
   Eye,
   Loader2,
+  Lock,
   Pencil,
   Plus,
   Search,
@@ -23,6 +25,7 @@ import { cn, suggestNextCode } from "@/lib/utils";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
 import { ClassBadge } from "@/components/ui/ClassBadge";
+import { useAuth } from "@/components/auth/AuthProvider";
 import type {
   ClassType,
   Country,
@@ -57,6 +60,7 @@ export function ArsenalClient({
   classTypes,
 }: ArsenalClientProps) {
   const router = useRouter();
+  const { isAdmin } = useAuth();
 
   const [tab, setTab] = useState<ArsenalTab>("weapon");
   const [search, setSearch] = useState("");
@@ -235,14 +239,24 @@ export function ArsenalClient({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-1.5 self-start rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400 sm:self-auto"
-        >
-          <Plus className="h-4 w-4" />
-          Add {tab === "weapon" ? "Weapon" : "Gadget"}
-        </button>
+        {isAdmin ? (
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center gap-1.5 self-start rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400 sm:self-auto"
+          >
+            <Plus className="h-4 w-4" />
+            Add {tab === "weapon" ? "Weapon" : "Gadget"}
+          </button>
+        ) : (
+          <Link
+            href="/login?next=/arsenal"
+            className="inline-flex items-center gap-1.5 self-start rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20 sm:self-auto"
+          >
+            <Lock className="h-3.5 w-3.5" />
+            Sign in to Edit
+          </Link>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -334,30 +348,32 @@ export function ArsenalClient({
                       {w.name}
                     </h3>
                   </div>
-                  <div className="flex shrink-0 gap-1">
-                    <button
-                      type="button"
-                      onClick={() => openEditWeapon(w)}
-                      title="Edit Weapon"
-                      className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:text-amber-300"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDeleteTarget({
-                          type: "weapon",
-                          code: w.code,
-                          name: w.name,
-                        })
-                      }
-                      title="Delete Weapon"
-                      className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:text-red-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
+                  {isAdmin && (
+                    <div className="flex shrink-0 gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openEditWeapon(w)}
+                        title="Edit Weapon"
+                        className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:text-amber-300"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeleteTarget({
+                            type: "weapon",
+                            code: w.code,
+                            name: w.name,
+                          })
+                        }
+                        title="Delete Weapon"
+                        className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="inline-block rounded bg-zinc-900 px-2 py-0.5 text-[11px] text-zinc-300">
@@ -406,30 +422,32 @@ export function ArsenalClient({
                           {g.name}
                         </h3>
                       </div>
-                      <div className="flex shrink-0 gap-1">
-                        <button
-                          type="button"
-                          onClick={() => openEditGadget(g)}
-                          title="Edit Gadget"
-                          className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:text-amber-300"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDeleteTarget({
-                              type: "gadget",
-                              code: g.code,
-                              name: g.name,
-                            })
-                          }
-                          title="Delete Gadget"
-                          className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:text-red-400"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                      {isAdmin && (
+                        <div className="flex shrink-0 gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openEditGadget(g)}
+                            title="Edit Gadget"
+                            className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:text-amber-300"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDeleteTarget({
+                                type: "gadget",
+                                code: g.code,
+                                name: g.name,
+                              })
+                            }
+                            title="Delete Gadget"
+                            className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition hover:text-red-400"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px]">

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getSupabaseClient } from "@/lib/supabase";
+import { requireAdminSupabaseClient } from "@/lib/supabase-auth";
 import {
   classTypeSchema,
   countrySchema,
@@ -31,6 +31,16 @@ const REFERENCE_TABLES = new Set<ReferenceTableName>([
   "rank_level",
 ]);
 
+function revalidateAllRoutes() {
+  revalidatePath("/", "layout");
+  revalidatePath("/");
+  revalidatePath("/personnel");
+  revalidatePath("/arsenal");
+  revalidatePath("/factions");
+  revalidatePath("/reference");
+  revalidatePath("/audit");
+}
+
 function mapDbError(error: { code?: string; message: string }): string {
   switch (error.code) {
     case "23505":
@@ -58,7 +68,10 @@ export async function savePersonnelAction(
     };
   }
 
-  const supabase = getSupabaseClient();
+  const { supabase, error: authError } = await requireAdminSupabaseClient();
+  if (authError || !supabase) {
+    return { ok: false, error: authError ?? "Unauthorized." };
+  }
   const data = parsed.data;
 
   if (mode === "create") {
@@ -73,7 +86,7 @@ export async function savePersonnelAction(
     if (error) return { ok: false, error: mapDbError(error) };
   }
 
-  revalidatePath("/", "layout");
+  revalidateAllRoutes();
   return { ok: true };
 }
 
@@ -83,14 +96,17 @@ export async function deletePersonnelAction(
   const trimmed = code.trim();
   if (!trimmed) return { ok: false, error: "Invalid personnel code." };
 
-  const supabase = getSupabaseClient();
+  const { supabase, error: authError } = await requireAdminSupabaseClient();
+  if (authError || !supabase) {
+    return { ok: false, error: authError ?? "Unauthorized." };
+  }
   const { error } = await supabase
     .from("personnel")
     .delete()
     .eq("code", trimmed);
   if (error) return { ok: false, error: mapDbError(error) };
 
-  revalidatePath("/", "layout");
+  revalidateAllRoutes();
   return { ok: true };
 }
 
@@ -106,7 +122,10 @@ export async function saveWeaponAction(
     };
   }
 
-  const supabase = getSupabaseClient();
+  const { supabase, error: authError } = await requireAdminSupabaseClient();
+  if (authError || !supabase) {
+    return { ok: false, error: authError ?? "Unauthorized." };
+  }
   const data = parsed.data;
 
   if (mode === "create") {
@@ -121,7 +140,7 @@ export async function saveWeaponAction(
     if (error) return { ok: false, error: mapDbError(error) };
   }
 
-  revalidatePath("/", "layout");
+  revalidateAllRoutes();
   return { ok: true };
 }
 
@@ -129,11 +148,14 @@ export async function deleteWeaponAction(code: string): Promise<ActionResult> {
   const trimmed = code.trim();
   if (!trimmed) return { ok: false, error: "Invalid weapon code." };
 
-  const supabase = getSupabaseClient();
+  const { supabase, error: authError } = await requireAdminSupabaseClient();
+  if (authError || !supabase) {
+    return { ok: false, error: authError ?? "Unauthorized." };
+  }
   const { error } = await supabase.from("weapon").delete().eq("code", trimmed);
   if (error) return { ok: false, error: mapDbError(error) };
 
-  revalidatePath("/", "layout");
+  revalidateAllRoutes();
   return { ok: true };
 }
 
@@ -149,7 +171,10 @@ export async function saveGadgetAction(
     };
   }
 
-  const supabase = getSupabaseClient();
+  const { supabase, error: authError } = await requireAdminSupabaseClient();
+  if (authError || !supabase) {
+    return { ok: false, error: authError ?? "Unauthorized." };
+  }
   const data = parsed.data;
 
   if (mode === "create") {
@@ -164,7 +189,7 @@ export async function saveGadgetAction(
     if (error) return { ok: false, error: mapDbError(error) };
   }
 
-  revalidatePath("/", "layout");
+  revalidateAllRoutes();
   return { ok: true };
 }
 
@@ -172,11 +197,14 @@ export async function deleteGadgetAction(code: string): Promise<ActionResult> {
   const trimmed = code.trim();
   if (!trimmed) return { ok: false, error: "Invalid gadget code." };
 
-  const supabase = getSupabaseClient();
+  const { supabase, error: authError } = await requireAdminSupabaseClient();
+  if (authError || !supabase) {
+    return { ok: false, error: authError ?? "Unauthorized." };
+  }
   const { error } = await supabase.from("gadget").delete().eq("code", trimmed);
   if (error) return { ok: false, error: mapDbError(error) };
 
-  revalidatePath("/", "layout");
+  revalidateAllRoutes();
   return { ok: true };
 }
 
@@ -189,7 +217,10 @@ export async function saveReferenceAction(
     return { ok: false, error: "Unknown reference table." };
   }
 
-  const supabase = getSupabaseClient();
+  const { supabase, error: authError } = await requireAdminSupabaseClient();
+  if (authError || !supabase) {
+    return { ok: false, error: authError ?? "Unauthorized." };
+  }
 
   switch (table) {
     case "country": {
@@ -311,7 +342,7 @@ export async function saveReferenceAction(
     }
   }
 
-  revalidatePath("/", "layout");
+  revalidateAllRoutes();
   return { ok: true };
 }
 
@@ -326,10 +357,13 @@ export async function deleteReferenceAction(
   const trimmed = code.trim();
   if (!trimmed) return { ok: false, error: "Invalid record code." };
 
-  const supabase = getSupabaseClient();
+  const { supabase, error: authError } = await requireAdminSupabaseClient();
+  if (authError || !supabase) {
+    return { ok: false, error: authError ?? "Unauthorized." };
+  }
   const { error } = await supabase.from(table).delete().eq("code", trimmed);
   if (error) return { ok: false, error: mapDbError(error) };
 
-  revalidatePath("/", "layout");
+  revalidateAllRoutes();
   return { ok: true };
 }

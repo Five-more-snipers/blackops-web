@@ -118,3 +118,8 @@ export const manufacturerSchema = z.object({
   country_code: optionalCode,
   description: optionalText,
 });
+
+export const loginSchema = z.object({
+  email: z.string().trim().email("Valid email is required"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+});

@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Loader2, Lock, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   deleteReferenceAction,
@@ -11,6 +12,7 @@ import {
 import { cn, suggestNextCode } from "@/lib/utils";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
+import { useAuth } from "@/components/auth/AuthProvider";
 import type {
   ClassType,
   Country,
@@ -128,6 +130,7 @@ export function ReferenceClient({
   rankLevels,
 }: ReferenceClientProps) {
   const router = useRouter();
+  const { isAdmin } = useAuth();
   const [activeTable, setActiveTable] = useState<ReferenceTableName>("country");
   const [search, setSearch] = useState("");
 
@@ -305,14 +308,24 @@ export function ReferenceClient({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-1.5 self-start rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400 sm:self-auto"
-        >
-          <Plus className="h-4 w-4" />
-          Add {activeMeta.label}
-        </button>
+        {isAdmin ? (
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex items-center gap-1.5 self-start rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400 sm:self-auto"
+          >
+            <Plus className="h-4 w-4" />
+            Add {activeMeta.label}
+          </button>
+        ) : (
+          <Link
+            href="/login?next=/reference"
+            className="inline-flex items-center gap-1.5 self-start rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20 sm:self-auto"
+          >
+            <Lock className="h-3.5 w-3.5" />
+            Sign in to Edit
+          </Link>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-1.5 rounded-xl border border-zinc-800/80 bg-[#111216] p-2">
@@ -365,7 +378,7 @@ export function ReferenceClient({
                   <th className="px-4 py-3">Colors</th>
                 )}
                 <th className="px-4 py-3">Description</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                {isAdmin && <th className="px-4 py-3 text-right">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/70">
@@ -437,26 +450,28 @@ export function ReferenceClient({
                     <td className="max-w-md px-4 py-3 text-zinc-400">
                       <p className="line-clamp-2">{row.description ?? "—"}</p>
                     </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(row)}
-                          title="Edit"
-                          className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-300 transition hover:text-amber-300"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(row)}
-                          title="Delete"
-                          className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-300 transition hover:text-red-400"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </td>
+                    {isAdmin && (
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openEdit(row)}
+                            title="Edit"
+                            className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-300 transition hover:text-amber-300"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(row)}
+                            title="Delete"
+                            className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-300 transition hover:text-red-400"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 );
               })}

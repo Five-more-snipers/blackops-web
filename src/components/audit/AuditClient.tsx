@@ -9,6 +9,7 @@ import {
   ClipboardCheck,
   ExternalLink,
   Loader2,
+  Lock,
   Search,
   Wrench,
 } from "lucide-react";
@@ -28,6 +29,7 @@ import type {
 } from "@/lib/audit";
 import { cn } from "@/lib/utils";
 import { Modal } from "@/components/ui/Modal";
+import { useAuth } from "@/components/auth/AuthProvider";
 import type { BlackopsSnapshot, ReferenceTableName } from "@/types/database";
 
 interface AuditClientProps {
@@ -63,6 +65,7 @@ interface QuickFixState {
 
 export function AuditClient({ snapshot, report }: AuditClientProps) {
   const router = useRouter();
+  const { isAdmin } = useAuth();
 
   const [search, setSearch] = useState("");
   const [tableFilter, setTableFilter] = useState<AuditTableKey | "">("");
@@ -533,14 +536,24 @@ export function AuditClient({ snapshot, report }: AuditClientProps) {
               </div>
 
               <div className="flex items-center justify-between border-t border-zinc-800/70 bg-zinc-950/40 px-4 py-2.5">
-                <button
-                  type="button"
-                  onClick={() => openQuickFix(item)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-400 transition hover:text-amber-300"
-                >
-                  <Wrench className="h-3.5 w-3.5" />
-                  Quick Fix
-                </button>
+                {isAdmin ? (
+                  <button
+                    type="button"
+                    onClick={() => openQuickFix(item)}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-400 transition hover:text-amber-300"
+                  >
+                    <Wrench className="h-3.5 w-3.5" />
+                    Quick Fix
+                  </button>
+                ) : (
+                  <Link
+                    href="/login?next=/audit"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-300 transition hover:text-amber-200"
+                  >
+                    <Lock className="h-3.5 w-3.5" />
+                    Sign in to Fix
+                  </Link>
+                )}
                 <Link
                   href={item.sourceHref}
                   className="inline-flex items-center gap-1 text-[11px] text-zinc-400 transition hover:text-zinc-200"
