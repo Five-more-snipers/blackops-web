@@ -30,6 +30,18 @@ import type {
 import { cn } from "@/lib/utils";
 import { Modal } from "@/components/ui/Modal";
 import { useAuth } from "@/components/auth/AuthProvider";
+import {
+  SearchableSelect,
+  type SearchableOption,
+} from "@/components/ui/SearchableSelect";
+import {
+  getValidGadgetsForClass,
+  getValidGroupsForFaction,
+  getValidRanksForFaction,
+  getValidSubGroupsForGroup,
+  isGadgetValidForClass,
+  isUniversalGadgetClass,
+} from "@/lib/relations";
 import type { BlackopsSnapshot, ReferenceTableName } from "@/types/database";
 
 interface AuditClientProps {
@@ -74,6 +86,160 @@ export function AuditClient({ snapshot, report }: AuditClientProps) {
 
   const [fixState, setFixState] = useState<QuickFixState | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const validFixGroups = useMemo(
+    () =>
+      getValidGroupsForFaction(
+        snapshot.factionGroups,
+        fixState?.faction_code ?? ""
+      ),
+    [snapshot.factionGroups, fixState?.faction_code]
+  );
+  const validFixSubGroups = useMemo(
+    () =>
+      getValidSubGroupsForGroup(
+        snapshot.subGroups,
+        fixState?.group_code ?? ""
+      ),
+    [snapshot.subGroups, fixState?.group_code]
+  );
+  const validFixRanks = useMemo(
+    () =>
+      getValidRanksForFaction(
+        snapshot.rankLevels,
+        fixState?.faction_code ?? ""
+      ),
+    [snapshot.rankLevels, fixState?.faction_code]
+  );
+  const validFixGadgets = useMemo(
+    () =>
+      getValidGadgetsForClass(
+        snapshot.gadgets,
+        snapshot.classTypes,
+        fixState?.class_code ?? ""
+      ),
+    [snapshot.gadgets, snapshot.classTypes, fixState?.class_code]
+  );
+
+  const fixUniversalGadgets = fixState?.class_code
+    ? isUniversalGadgetClass(
+        snapshot.classTypes.find((c) => c.code === fixState.class_code)
+      )
+    : false;
+
+  const countryOptions: SearchableOption[] = useMemo(
+    () =>
+      snapshot.countries.map((c) => ({
+        value: c.code,
+        label: c.name,
+        sublabel: c.code,
+      })),
+    [snapshot.countries]
+  );
+  const factionOptions: SearchableOption[] = useMemo(
+    () =>
+      snapshot.factions.map((f) => ({
+        value: f.code,
+        label: f.name,
+        sublabel: f.code,
+        badgeColor: f.primary_color,
+      })),
+    [snapshot.factions]
+  );
+  const allGroupOptions: SearchableOption[] = useMemo(
+    () =>
+      snapshot.factionGroups.map((g) => ({
+        value: g.code,
+        label: g.name,
+        sublabel: g.code,
+        badgeColor: g.primary_color,
+      })),
+    [snapshot.factionGroups]
+  );
+  const validGroupOptions: SearchableOption[] = useMemo(
+    () =>
+      validFixGroups.map((g) => ({
+        value: g.code,
+        label: g.name,
+        sublabel: g.code,
+        badgeColor: g.primary_color,
+      })),
+    [validFixGroups]
+  );
+  const validSubGroupOptions: SearchableOption[] = useMemo(
+    () =>
+      validFixSubGroups.map((sg) => ({
+        value: sg.code,
+        label: sg.name,
+        sublabel: sg.code,
+        badgeColor: sg.primary_color,
+      })),
+    [validFixSubGroups]
+  );
+  const validRankOptions: SearchableOption[] = useMemo(
+    () =>
+      validFixRanks.map((r) => ({
+        value: r.code,
+        label: r.name,
+        sublabel: r.code,
+      })),
+    [validFixRanks]
+  );
+  const classOptions: SearchableOption[] = useMemo(
+    () =>
+      snapshot.classTypes.map((c) => ({
+        value: c.code,
+        label: c.name,
+        sublabel: isUniversalGadgetClass(c) ? `${c.code} • Universal` : c.code,
+        badgeColor: c.color,
+      })),
+    [snapshot.classTypes]
+  );
+  const weaponOptions: SearchableOption[] = useMemo(
+    () =>
+      snapshot.weapons.map((w) => ({
+        value: w.code,
+        label: w.name,
+        sublabel: w.code,
+      })),
+    [snapshot.weapons]
+  );
+  const validGadgetOptions: SearchableOption[] = useMemo(
+    () =>
+      validFixGadgets.map((g) => {
+        const gClass = g.class_code
+          ? snapshot.classTypes.find((c) => c.code === g.class_code)
+          : null;
+        return {
+          value: g.code,
+          label: g.name,
+          sublabel: gClass ? `${g.code} • ${gClass.name}` : g.code,
+          badgeColor: gClass?.color,
+        };
+      }),
+    [validFixGadgets, snapshot.classTypes]
+  );
+  const manufacturerOptions: SearchableOption[] = useMemo(
+    () =>
+      snapshot.manufacturers.map((m) => ({
+        value: m.code,
+        label: m.name,
+        sublabel: m.code,
+      })),
+    [snapshot.manufacturers]
+  );
+
+  const getFixMismatch = (
+    code: string,
+    validCodes: Set<string>,
+    allRows: Array<{ code: string; name: string }>
+  ): SearchableOption | null => {
+    if (!code || validCodes.has(code)) return null;
+    const raw = allRows.find((r) => r.code === code);
+    return raw
+      ? { value: raw.code, label: raw.name, sublabel: raw.code }
+      : { value: code, label: code, sublabel: code };
+  };
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -464,6 +630,7 @@ export function AuditClient({ snapshot, report }: AuditClientProps) {
           <option value="description">Descriptions</option>
           <option value="relation">Missing Relations</option>
           <option value="loadout">Loadout Gaps</option>
+          <option value="mismatch">Relation Mismatches</option>
         </select>
       </div>
 
@@ -607,314 +774,384 @@ export function AuditClient({ snapshot, report }: AuditClientProps) {
                   />
                 </label>
 
-                <label className="space-y-1">
-                  <span className="font-medium text-zinc-300">Country</span>
-                  <select
+                <div className="space-y-1">
+                  <span className="block font-medium text-zinc-300">
+                    Country
+                  </span>
+                  <SearchableSelect
+                    name="country_code"
                     value={fixState.country_code}
-                    onChange={(e) =>
-                      setFixState({ ...fixState, country_code: e.target.value })
+                    onChange={(val) =>
+                      setFixState({ ...fixState, country_code: val })
                     }
-                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                  >
-                    <option value="">— Not selected —</option>
-                    {snapshot.countries.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.name} ({c.code})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={countryOptions}
+                    searchPlaceholder="Search country..."
+                  />
+                </div>
 
-                <label className="space-y-1">
-                  <span className="font-medium text-zinc-300">Faction</span>
-                  <select
+                <div className="space-y-1">
+                  <span className="block font-medium text-zinc-300">
+                    Faction
+                  </span>
+                  <SearchableSelect
+                    name="faction_code"
                     value={fixState.faction_code}
-                    onChange={(e) =>
-                      setFixState({ ...fixState, faction_code: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                  >
-                    <option value="">— Not selected —</option>
-                    {snapshot.factions.map((f) => (
-                      <option key={f.code} value={f.code}>
-                        {f.name} ({f.code})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="space-y-1">
-                  <span className="font-medium text-zinc-300">Group</span>
-                  <select
-                    value={fixState.group_code}
-                    onChange={(e) =>
-                      setFixState({ ...fixState, group_code: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                  >
-                    <option value="">— Not selected —</option>
-                    {snapshot.factionGroups.map((g) => (
-                      <option key={g.code} value={g.code}>
-                        {g.name} ({g.code})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="space-y-1">
-                  <span className="font-medium text-zinc-300">Sub-Group</span>
-                  <select
-                    value={fixState.sub_group_code}
-                    onChange={(e) =>
+                    onChange={(nextFaction) => {
+                      const nextGroups = getValidGroupsForFaction(
+                        snapshot.factionGroups,
+                        nextFaction
+                      );
+                      const keepGroup = nextGroups.some(
+                        (g) => g.code === fixState.group_code
+                      );
+                      const nextGroupCode = keepGroup
+                        ? fixState.group_code
+                        : "";
+                      const nextSubGroups = getValidSubGroupsForGroup(
+                        snapshot.subGroups,
+                        nextGroupCode
+                      );
+                      const keepSubGroup = nextSubGroups.some(
+                        (sg) => sg.code === fixState.sub_group_code
+                      );
+                      const nextRanks = getValidRanksForFaction(
+                        snapshot.rankLevels,
+                        nextFaction
+                      );
+                      const keepRank = nextRanks.some(
+                        (r) => r.code === fixState.rank_code
+                      );
                       setFixState({
                         ...fixState,
-                        sub_group_code: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                  >
-                    <option value="">— Not selected —</option>
-                    {snapshot.subGroups.map((sg) => (
-                      <option key={sg.code} value={sg.code}>
-                        {sg.name} ({sg.code})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                        faction_code: nextFaction,
+                        group_code: nextGroupCode,
+                        sub_group_code: keepSubGroup
+                          ? fixState.sub_group_code
+                          : "",
+                        rank_code: keepRank ? fixState.rank_code : "",
+                      });
+                    }}
+                    options={factionOptions}
+                    searchPlaceholder="Search faction..."
+                  />
+                </div>
 
-                <label className="space-y-1">
-                  <span className="font-medium text-zinc-300">Rank</span>
-                  <select
+                <div className="space-y-1">
+                  <span className="block font-medium text-zinc-300">Group</span>
+                  <SearchableSelect
+                    name="group_code"
+                    value={fixState.group_code}
+                    onChange={(nextGroup) => {
+                      const nextSubGroups = getValidSubGroupsForGroup(
+                        snapshot.subGroups,
+                        nextGroup
+                      );
+                      const keepSubGroup = nextSubGroups.some(
+                        (sg) => sg.code === fixState.sub_group_code
+                      );
+                      setFixState({
+                        ...fixState,
+                        group_code: nextGroup,
+                        sub_group_code: keepSubGroup
+                          ? fixState.sub_group_code
+                          : "",
+                      });
+                    }}
+                    options={validGroupOptions}
+                    mismatchOption={getFixMismatch(
+                      fixState.group_code,
+                      new Set(validFixGroups.map((g) => g.code)),
+                      snapshot.factionGroups
+                    )}
+                    disabled={
+                      !fixState.group_code &&
+                      (!fixState.faction_code || validFixGroups.length === 0)
+                    }
+                    disabledPlaceholder={
+                      !fixState.faction_code
+                        ? "Select Faction first"
+                        : "No groups for this Faction"
+                    }
+                    searchPlaceholder="Search group..."
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <span className="block font-medium text-zinc-300">
+                    Sub-Group
+                  </span>
+                  <SearchableSelect
+                    name="sub_group_code"
+                    value={fixState.sub_group_code}
+                    onChange={(val) =>
+                      setFixState({ ...fixState, sub_group_code: val })
+                    }
+                    options={validSubGroupOptions}
+                    mismatchOption={getFixMismatch(
+                      fixState.sub_group_code,
+                      new Set(validFixSubGroups.map((sg) => sg.code)),
+                      snapshot.subGroups
+                    )}
+                    disabled={
+                      !fixState.sub_group_code &&
+                      (!fixState.group_code || validFixSubGroups.length === 0)
+                    }
+                    disabledPlaceholder={
+                      !fixState.group_code
+                        ? "Select Group first"
+                        : "No sub-groups for this Group"
+                    }
+                    searchPlaceholder="Search sub-group..."
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <span className="block font-medium text-zinc-300">Rank</span>
+                  <SearchableSelect
+                    name="rank_code"
                     value={fixState.rank_code}
-                    onChange={(e) =>
-                      setFixState({ ...fixState, rank_code: e.target.value })
+                    onChange={(val) =>
+                      setFixState({ ...fixState, rank_code: val })
                     }
-                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                  >
-                    <option value="">— Not selected —</option>
-                    {snapshot.rankLevels.map((r) => (
-                      <option key={r.code} value={r.code}>
-                        {r.name} ({r.code})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={validRankOptions}
+                    mismatchOption={getFixMismatch(
+                      fixState.rank_code,
+                      new Set(validFixRanks.map((r) => r.code)),
+                      snapshot.rankLevels
+                    )}
+                    disabled={
+                      !fixState.rank_code &&
+                      (!fixState.faction_code || validFixRanks.length === 0)
+                    }
+                    disabledPlaceholder={
+                      !fixState.faction_code
+                        ? "Select Faction first"
+                        : "No ranks for this Faction"
+                    }
+                    searchPlaceholder="Search rank..."
+                  />
+                </div>
 
-                <label className="space-y-1">
-                  <span className="font-medium text-zinc-300">Class</span>
-                  <select
+                <div className="space-y-1">
+                  <span className="block font-medium text-zinc-300">Class</span>
+                  <SearchableSelect
+                    name="class_code"
                     value={fixState.class_code}
-                    onChange={(e) =>
-                      setFixState({ ...fixState, class_code: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                  >
-                    <option value="">— Not selected —</option>
-                    {snapshot.classTypes.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.name} ({c.code})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    onChange={(nextClass) => {
+                      const g1 = snapshot.gadgets.find(
+                        (g) => g.code === fixState.gadget_1_code
+                      );
+                      const g2 = snapshot.gadgets.find(
+                        (g) => g.code === fixState.gadget_2_code
+                      );
+                      const keepG1 = isGadgetValidForClass(
+                        g1,
+                        snapshot.classTypes,
+                        nextClass
+                      );
+                      const keepG2 = isGadgetValidForClass(
+                        g2,
+                        snapshot.classTypes,
+                        nextClass
+                      );
+                      setFixState({
+                        ...fixState,
+                        class_code: nextClass,
+                        gadget_1_code: keepG1 ? fixState.gadget_1_code : "",
+                        gadget_2_code: keepG2 ? fixState.gadget_2_code : "",
+                      });
+                    }}
+                    options={classOptions}
+                    searchPlaceholder="Search class..."
+                  />
+                </div>
 
-                <label className="space-y-1">
-                  <span className="font-medium text-zinc-300">
+                <div className="space-y-1">
+                  <span className="block font-medium text-zinc-300">
                     Primary Weapon
                   </span>
-                  <select
+                  <SearchableSelect
+                    name="weapon_1_code"
                     value={fixState.weapon_1_code}
-                    onChange={(e) =>
-                      setFixState({
-                        ...fixState,
-                        weapon_1_code: e.target.value,
-                      })
+                    onChange={(val) =>
+                      setFixState({ ...fixState, weapon_1_code: val })
                     }
-                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                  >
-                    <option value="">— None —</option>
-                    {snapshot.weapons.map((w) => (
-                      <option key={w.code} value={w.code}>
-                        {w.name} ({w.code})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={weaponOptions}
+                    placeholder="— None —"
+                    searchPlaceholder="Search weapon..."
+                  />
+                </div>
 
-                <label className="space-y-1">
-                  <span className="font-medium text-zinc-300">
+                <div className="space-y-1">
+                  <span className="block font-medium text-zinc-300">
                     Secondary Weapon
                   </span>
-                  <select
+                  <SearchableSelect
+                    name="weapon_2_code"
                     value={fixState.weapon_2_code}
-                    onChange={(e) =>
-                      setFixState({
-                        ...fixState,
-                        weapon_2_code: e.target.value,
-                      })
+                    onChange={(val) =>
+                      setFixState({ ...fixState, weapon_2_code: val })
                     }
-                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                  >
-                    <option value="">— None —</option>
-                    {snapshot.weapons.map((w) => (
-                      <option key={w.code} value={w.code}>
-                        {w.name} ({w.code})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={weaponOptions}
+                    placeholder="— None —"
+                    searchPlaceholder="Search weapon..."
+                  />
+                </div>
 
-                <label className="space-y-1">
-                  <span className="font-medium text-zinc-300">Gadget 1</span>
-                  <select
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium text-zinc-300">Gadget 1</span>
+                    {fixUniversalGadgets && (
+                      <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                        Universal gadgets unlocked
+                      </span>
+                    )}
+                  </div>
+                  <SearchableSelect
+                    name="gadget_1_code"
                     value={fixState.gadget_1_code}
-                    onChange={(e) =>
-                      setFixState({
-                        ...fixState,
-                        gadget_1_code: e.target.value,
-                      })
+                    onChange={(val) =>
+                      setFixState({ ...fixState, gadget_1_code: val })
                     }
-                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                  >
-                    <option value="">— None —</option>
-                    {snapshot.gadgets.map((g) => (
-                      <option key={g.code} value={g.code}>
-                        {g.name} ({g.code})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={validGadgetOptions}
+                    mismatchOption={getFixMismatch(
+                      fixState.gadget_1_code,
+                      new Set(validFixGadgets.map((g) => g.code)),
+                      snapshot.gadgets
+                    )}
+                    placeholder="— None —"
+                    disabled={
+                      !fixState.gadget_1_code &&
+                      (!fixState.class_code || validFixGadgets.length === 0)
+                    }
+                    disabledPlaceholder={
+                      !fixState.class_code
+                        ? "Select Class first"
+                        : "No gadgets for this Class"
+                    }
+                    searchPlaceholder="Search gadget..."
+                  />
+                </div>
 
-                <label className="space-y-1">
-                  <span className="font-medium text-zinc-300">Gadget 2</span>
-                  <select
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium text-zinc-300">Gadget 2</span>
+                    {fixUniversalGadgets && (
+                      <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                        Universal gadgets unlocked
+                      </span>
+                    )}
+                  </div>
+                  <SearchableSelect
+                    name="gadget_2_code"
                     value={fixState.gadget_2_code}
-                    onChange={(e) =>
-                      setFixState({
-                        ...fixState,
-                        gadget_2_code: e.target.value,
-                      })
+                    onChange={(val) =>
+                      setFixState({ ...fixState, gadget_2_code: val })
                     }
-                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                  >
-                    <option value="">— None —</option>
-                    {snapshot.gadgets.map((g) => (
-                      <option key={g.code} value={g.code}>
-                        {g.name} ({g.code})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={validGadgetOptions}
+                    mismatchOption={getFixMismatch(
+                      fixState.gadget_2_code,
+                      new Set(validFixGadgets.map((g) => g.code)),
+                      snapshot.gadgets
+                    )}
+                    placeholder="— None —"
+                    disabled={
+                      !fixState.gadget_2_code &&
+                      (!fixState.class_code || validFixGadgets.length === 0)
+                    }
+                    disabledPlaceholder={
+                      !fixState.class_code
+                        ? "Select Class first"
+                        : "No gadgets for this Class"
+                    }
+                    searchPlaceholder="Search gadget..."
+                  />
+                </div>
               </div>
             )}
 
             {(fixState.item.table === "weapon" ||
               fixState.item.table === "gadget") && (
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1">
-                  <span className="font-medium text-zinc-300">
+                <div className="space-y-1">
+                  <span className="block font-medium text-zinc-300">
                     Manufacturer
                   </span>
-                  <select
+                  <SearchableSelect
+                    name="manufacturer_code"
                     value={fixState.manufacturer_code}
-                    onChange={(e) =>
-                      setFixState({
-                        ...fixState,
-                        manufacturer_code: e.target.value,
-                      })
+                    onChange={(val) =>
+                      setFixState({ ...fixState, manufacturer_code: val })
                     }
-                    className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                  >
-                    <option value="">— Not selected —</option>
-                    {snapshot.manufacturers.map((m) => (
-                      <option key={m.code} value={m.code}>
-                        {m.name} ({m.code})
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={manufacturerOptions}
+                    searchPlaceholder="Search manufacturer..."
+                  />
+                </div>
 
                 {fixState.item.table === "gadget" && (
-                  <label className="space-y-1">
-                    <span className="font-medium text-zinc-300">Class</span>
-                    <select
+                  <div className="space-y-1">
+                    <span className="block font-medium text-zinc-300">
+                      Class
+                    </span>
+                    <SearchableSelect
+                      name="class_code"
                       value={fixState.class_code}
-                      onChange={(e) =>
-                        setFixState({ ...fixState, class_code: e.target.value })
+                      onChange={(val) =>
+                        setFixState({ ...fixState, class_code: val })
                       }
-                      className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                    >
-                      <option value="">— All / General —</option>
-                      {snapshot.classTypes.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.name} ({c.code})
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      options={classOptions}
+                      placeholder="— All / General —"
+                      searchPlaceholder="Search class..."
+                    />
+                  </div>
                 )}
               </div>
             )}
 
             {fixState.item.table === "manufacturer" && (
-              <label className="block space-y-1">
-                <span className="font-medium text-zinc-300">Country</span>
-                <select
+              <div className="block space-y-1">
+                <span className="block font-medium text-zinc-300">Country</span>
+                <SearchableSelect
+                  name="country_code"
                   value={fixState.country_code}
-                  onChange={(e) =>
-                    setFixState({ ...fixState, country_code: e.target.value })
+                  onChange={(val) =>
+                    setFixState({ ...fixState, country_code: val })
                   }
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                >
-                  <option value="">— Not selected —</option>
-                  {snapshot.countries.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name} ({c.code})
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={countryOptions}
+                  searchPlaceholder="Search country..."
+                />
+              </div>
             )}
 
             {(fixState.item.table === "faction_group" ||
               fixState.item.table === "rank_level") && (
-              <label className="block space-y-1">
-                <span className="font-medium text-zinc-300">Faction</span>
-                <select
+              <div className="block space-y-1">
+                <span className="block font-medium text-zinc-300">Faction</span>
+                <SearchableSelect
+                  name="faction_code"
                   value={fixState.faction_code}
-                  onChange={(e) =>
-                    setFixState({ ...fixState, faction_code: e.target.value })
+                  onChange={(val) =>
+                    setFixState({ ...fixState, faction_code: val })
                   }
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                >
-                  <option value="">— Not selected —</option>
-                  {snapshot.factions.map((f) => (
-                    <option key={f.code} value={f.code}>
-                      {f.name} ({f.code})
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={factionOptions}
+                  searchPlaceholder="Search faction..."
+                />
+              </div>
             )}
 
             {fixState.item.table === "sub_group" && (
-              <label className="block space-y-1">
-                <span className="font-medium text-zinc-300">Group</span>
-                <select
+              <div className="block space-y-1">
+                <span className="block font-medium text-zinc-300">Group</span>
+                <SearchableSelect
+                  name="group_code"
                   value={fixState.group_code}
-                  onChange={(e) =>
-                    setFixState({ ...fixState, group_code: e.target.value })
+                  onChange={(val) =>
+                    setFixState({ ...fixState, group_code: val })
                   }
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                >
-                  <option value="">— Not selected —</option>
-                  {snapshot.factionGroups.map((g) => (
-                    <option key={g.code} value={g.code}>
-                      {g.name} ({g.code})
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={allGroupOptions}
+                  searchPlaceholder="Search group..."
+                />
+              </div>
             )}
 
             <label className="block space-y-1">

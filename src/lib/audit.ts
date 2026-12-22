@@ -1,3 +1,4 @@
+import { isGadgetValidForClass } from "@/lib/relations";
 import type { BlackopsSnapshot } from "@/types/database";
 
 export type AuditTableKey =
@@ -13,7 +14,7 @@ export type AuditTableKey =
   | "country";
 
 export type AuditSeverity = "high" | "medium";
-export type AuditCategory = "description" | "relation" | "loadout";
+export type AuditCategory = "description" | "relation" | "loadout" | "mismatch";
 
 export interface AuditGap {
   field: string;
@@ -132,6 +133,11 @@ export function auditBlackopsData(snapshot: BlackopsSnapshot): AuditReport {
     items: AuditRecordItem[];
   }> = [];
 
+  const groupMap = new Map(snapshot.factionGroups.map((g) => [g.code, g]));
+  const subGroupMap = new Map(snapshot.subGroups.map((sg) => [sg.code, sg]));
+  const rankMap = new Map(snapshot.rankLevels.map((r) => [r.code, r]));
+  const gadgetMap = new Map(snapshot.gadgets.map((g) => [g.code, g]));
+
   // 1. Personnel
   const personnelItems: AuditRecordItem[] = [];
   for (const p of snapshot.personnel) {
@@ -240,6 +246,67 @@ export function auditBlackopsData(snapshot: BlackopsSnapshot): AuditReport {
         category: "loadout",
         severity: "medium",
       });
+    }
+
+    // Cascading relational mismatch checks
+    if (p.group_code) {
+      const grp = groupMap.get(p.group_code);
+      if (!p.faction_code || !grp || grp.faction_code !== p.faction_code) {
+        gaps.push({
+          field: "group_mismatch",
+          label: "Group does not match Faction",
+          category: "mismatch",
+          severity: "high",
+        });
+      }
+    }
+    if (p.sub_group_code) {
+      const sg = subGroupMap.get(p.sub_group_code);
+      if (!p.group_code || !sg || sg.group_code !== p.group_code) {
+        gaps.push({
+          field: "sub_group_mismatch",
+          label: "Sub-Group does not match Group",
+          category: "mismatch",
+          severity: "high",
+        });
+      }
+    }
+    if (p.rank_code) {
+      const rk = rankMap.get(p.rank_code);
+      if (
+        !p.faction_code ||
+        !rk ||
+        (rk.faction_code && rk.faction_code !== p.faction_code)
+      ) {
+        gaps.push({
+          field: "rank_mismatch",
+          label: "Rank does not match Faction",
+          category: "mismatch",
+          severity: "high",
+        });
+      }
+    }
+    if (p.gadget_1_code) {
+      const g1 = gadgetMap.get(p.gadget_1_code);
+      if (!isGadgetValidForClass(g1, snapshot.classTypes, p.class_code)) {
+        gaps.push({
+          field: "gadget_1_mismatch",
+          label: "Gadget 1 does not match Class",
+          category: "mismatch",
+          severity: "high",
+        });
+      }
+    }
+    if (p.gadget_2_code) {
+      const g2 = gadgetMap.get(p.gadget_2_code);
+      if (!isGadgetValidForClass(g2, snapshot.classTypes, p.class_code)) {
+        gaps.push({
+          field: "gadget_2_mismatch",
+          label: "Gadget 2 does not match Class",
+          category: "mismatch",
+          severity: "high",
+        });
+      }
     }
 
     const item = makeItem(

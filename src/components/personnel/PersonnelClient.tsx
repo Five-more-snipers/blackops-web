@@ -27,6 +27,18 @@ import {
   TriColorBar,
 } from "@/components/ui/TriColorBar";
 import { useAuth } from "@/components/auth/AuthProvider";
+import {
+  SearchableSelect,
+  type SearchableOption,
+} from "@/components/ui/SearchableSelect";
+import {
+  getValidGadgetsForClass,
+  getValidGroupsForFaction,
+  getValidRanksForFaction,
+  getValidSubGroupsForGroup,
+  isGadgetValidForClass,
+  isUniversalGadgetClass,
+} from "@/lib/relations";
 import type {
   ClassType,
   Country,
@@ -161,29 +173,132 @@ export function PersonnelClient({
     });
   }, [personnel, search, factionFilter, subGroupFilter, classFilter]);
 
-  const availableGroups = useMemo(() => {
-    if (!form.faction_code) return factionGroups;
-    return factionGroups.filter(
-      (g) => g.faction_code === form.faction_code || g.code === form.group_code
-    );
-  }, [factionGroups, form.faction_code, form.group_code]);
+  const selectedClass = useMemo(
+    () => classTypes.find((c) => c.code === form.class_code) ?? null,
+    [classTypes, form.class_code]
+  );
+  const universalGadgets = isUniversalGadgetClass(selectedClass);
 
-  const availableSubGroups = useMemo(() => {
-    if (!form.group_code) return subGroups;
-    return subGroups.filter(
-      (sg) => sg.group_code === form.group_code || sg.code === form.sub_group_code
-    );
-  }, [subGroups, form.group_code, form.sub_group_code]);
+  const validGroups = useMemo(
+    () => getValidGroupsForFaction(factionGroups, form.faction_code),
+    [factionGroups, form.faction_code]
+  );
+  const validSubGroups = useMemo(
+    () => getValidSubGroupsForGroup(subGroups, form.group_code),
+    [subGroups, form.group_code]
+  );
+  const validRanks = useMemo(
+    () => getValidRanksForFaction(rankLevels, form.faction_code),
+    [rankLevels, form.faction_code]
+  );
+  const validGadgets = useMemo(
+    () => getValidGadgetsForClass(gadgets, classTypes, form.class_code),
+    [gadgets, classTypes, form.class_code]
+  );
 
-  const availableRanks = useMemo(() => {
-    if (!form.faction_code) return rankLevels;
-    return rankLevels.filter(
-      (r) =>
-        !r.faction_code ||
-        r.faction_code === form.faction_code ||
-        r.code === form.rank_code
-    );
-  }, [rankLevels, form.faction_code, form.rank_code]);
+  const groupMismatch: SearchableOption | null = useMemo(() => {
+    if (!form.group_code) return null;
+    if (validGroups.some((g) => g.code === form.group_code)) return null;
+    const raw = factionGroups.find((g) => g.code === form.group_code);
+    return raw
+      ? { value: raw.code, label: raw.name, sublabel: raw.code }
+      : { value: form.group_code, label: form.group_code, sublabel: form.group_code };
+  }, [factionGroups, validGroups, form.group_code]);
+
+  const subGroupMismatch: SearchableOption | null = useMemo(() => {
+    if (!form.sub_group_code) return null;
+    if (validSubGroups.some((sg) => sg.code === form.sub_group_code)) return null;
+    const raw = subGroups.find((sg) => sg.code === form.sub_group_code);
+    return raw
+      ? { value: raw.code, label: raw.name, sublabel: raw.code }
+      : { value: form.sub_group_code, label: form.sub_group_code, sublabel: form.sub_group_code };
+  }, [subGroups, validSubGroups, form.sub_group_code]);
+
+  const rankMismatch: SearchableOption | null = useMemo(() => {
+    if (!form.rank_code) return null;
+    if (validRanks.some((r) => r.code === form.rank_code)) return null;
+    const raw = rankLevels.find((r) => r.code === form.rank_code);
+    return raw
+      ? { value: raw.code, label: raw.name, sublabel: raw.code }
+      : { value: form.rank_code, label: form.rank_code, sublabel: form.rank_code };
+  }, [rankLevels, validRanks, form.rank_code]);
+
+  const getGadgetMismatch = (code: string): SearchableOption | null => {
+    if (!code) return null;
+    if (validGadgets.some((g) => g.code === code)) return null;
+    const raw = gadgets.find((g) => g.code === code);
+    return raw
+      ? { value: raw.code, label: raw.name, sublabel: raw.code }
+      : { value: code, label: code, sublabel: code };
+  };
+
+  const countryOptions: SearchableOption[] = useMemo(
+    () => countries.map((c) => ({ value: c.code, label: c.name, sublabel: c.code })),
+    [countries]
+  );
+  const factionOptions: SearchableOption[] = useMemo(
+    () =>
+      factions.map((f) => ({
+        value: f.code,
+        label: f.name,
+        sublabel: f.code,
+        badgeColor: f.primary_color,
+      })),
+    [factions]
+  );
+  const groupOptions: SearchableOption[] = useMemo(
+    () =>
+      validGroups.map((g) => ({
+        value: g.code,
+        label: g.name,
+        sublabel: g.code,
+        badgeColor: g.primary_color,
+      })),
+    [validGroups]
+  );
+  const subGroupOptions: SearchableOption[] = useMemo(
+    () =>
+      validSubGroups.map((sg) => ({
+        value: sg.code,
+        label: sg.name,
+        sublabel: sg.code,
+        badgeColor: sg.primary_color,
+      })),
+    [validSubGroups]
+  );
+  const rankOptions: SearchableOption[] = useMemo(
+    () => validRanks.map((r) => ({ value: r.code, label: r.name, sublabel: r.code })),
+    [validRanks]
+  );
+  const classOptions: SearchableOption[] = useMemo(
+    () =>
+      classTypes.map((c) => ({
+        value: c.code,
+        label: c.name,
+        sublabel: isUniversalGadgetClass(c) ? `${c.code} • Universal` : c.code,
+        badgeColor: c.color,
+      })),
+    [classTypes]
+  );
+  const weaponOptions: SearchableOption[] = useMemo(
+    () => weapons.map((w) => ({ value: w.code, label: w.name, sublabel: w.code })),
+    [weapons]
+  );
+  const gadgetOptions: SearchableOption[] = useMemo(
+    () =>
+      validGadgets.map((g) => {
+        const gClass = g.class_code
+          ? classTypes.find((c) => c.code === g.class_code)
+          : null;
+        return {
+          value: g.code,
+          label: g.name,
+          sublabel: gClass ? `${g.code} • ${gClass.name}` : g.code,
+          badgeColor: gClass?.color,
+        };
+      }),
+    [validGadgets, classTypes]
+  );
 
   const openCreate = () => {
     setForm(emptyForm(personnel.map((p) => p.code)));
@@ -617,198 +732,251 @@ export function PersonnelClient({
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Country</span>
-              <select
+            <div className="space-y-1">
+              <span className="block font-medium text-zinc-300">Country</span>
+              <SearchableSelect
+                name="country_code"
                 value={form.country_code}
-                onChange={(e) =>
-                  setForm({ ...form, country_code: e.target.value })
-                }
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-              >
-                <option value="">— Not selected —</option>
-                {countries.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name} ({c.code})
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={(val) => setForm({ ...form, country_code: val })}
+                options={countryOptions}
+                searchPlaceholder="Search country..."
+              />
+            </div>
 
-            <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Faction</span>
-              <select
+            <div className="space-y-1">
+              <span className="block font-medium text-zinc-300">Faction</span>
+              <SearchableSelect
+                name="faction_code"
                 value={form.faction_code}
-                onChange={(e) =>
+                onChange={(nextFaction) => {
+                  const nextGroups = getValidGroupsForFaction(
+                    factionGroups,
+                    nextFaction
+                  );
+                  const keepGroup = nextGroups.some(
+                    (g) => g.code === form.group_code
+                  );
+                  const nextGroupCode = keepGroup ? form.group_code : "";
+                  const nextSubGroups = getValidSubGroupsForGroup(
+                    subGroups,
+                    nextGroupCode
+                  );
+                  const keepSubGroup = nextSubGroups.some(
+                    (sg) => sg.code === form.sub_group_code
+                  );
+                  const nextRanks = getValidRanksForFaction(
+                    rankLevels,
+                    nextFaction
+                  );
+                  const keepRank = nextRanks.some(
+                    (r) => r.code === form.rank_code
+                  );
                   setForm({
                     ...form,
-                    faction_code: e.target.value,
-                    group_code: "",
-                    sub_group_code: "",
-                  })
-                }
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-              >
-                <option value="">— Not selected —</option>
-                {factions.map((f) => (
-                  <option key={f.code} value={f.code}>
-                    {f.name} ({f.code})
-                  </option>
-                ))}
-              </select>
-            </label>
+                    faction_code: nextFaction,
+                    group_code: nextGroupCode,
+                    sub_group_code: keepSubGroup ? form.sub_group_code : "",
+                    rank_code: keepRank ? form.rank_code : "",
+                  });
+                }}
+                options={factionOptions}
+                searchPlaceholder="Search faction..."
+              />
+            </div>
 
-            <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Group</span>
-              <select
+            <div className="space-y-1">
+              <span className="block font-medium text-zinc-300">Group</span>
+              <SearchableSelect
+                name="group_code"
                 value={form.group_code}
-                onChange={(e) =>
+                onChange={(nextGroup) => {
+                  const nextSubGroups = getValidSubGroupsForGroup(
+                    subGroups,
+                    nextGroup
+                  );
+                  const keepSubGroup = nextSubGroups.some(
+                    (sg) => sg.code === form.sub_group_code
+                  );
                   setForm({
                     ...form,
-                    group_code: e.target.value,
-                    sub_group_code: "",
-                  })
+                    group_code: nextGroup,
+                    sub_group_code: keepSubGroup ? form.sub_group_code : "",
+                  });
+                }}
+                options={groupOptions}
+                mismatchOption={groupMismatch}
+                disabled={
+                  !form.group_code &&
+                  (!form.faction_code || validGroups.length === 0)
                 }
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-              >
-                <option value="">— Not selected —</option>
-                {availableGroups.map((g) => (
-                  <option key={g.code} value={g.code}>
-                    {g.name} ({g.code})
-                  </option>
-                ))}
-              </select>
-            </label>
+                disabledPlaceholder={
+                  !form.faction_code
+                    ? "Select Faction first"
+                    : "No groups for this Faction"
+                }
+                searchPlaceholder="Search group..."
+              />
+            </div>
 
-            <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Sub-Group</span>
-              <select
+            <div className="space-y-1">
+              <span className="block font-medium text-zinc-300">Sub-Group</span>
+              <SearchableSelect
+                name="sub_group_code"
                 value={form.sub_group_code}
-                onChange={(e) =>
-                  setForm({ ...form, sub_group_code: e.target.value })
+                onChange={(val) => setForm({ ...form, sub_group_code: val })}
+                options={subGroupOptions}
+                mismatchOption={subGroupMismatch}
+                disabled={
+                  !form.sub_group_code &&
+                  (!form.group_code || validSubGroups.length === 0)
                 }
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-              >
-                <option value="">— Not selected —</option>
-                {availableSubGroups.map((sg) => (
-                  <option key={sg.code} value={sg.code}>
-                    {sg.name} ({sg.code})
-                  </option>
-                ))}
-              </select>
-            </label>
+                disabledPlaceholder={
+                  !form.group_code
+                    ? "Select Group first"
+                    : "No sub-groups for this Group"
+                }
+                searchPlaceholder="Search sub-group..."
+              />
+            </div>
 
-            <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Rank</span>
-              <select
+            <div className="space-y-1">
+              <span className="block font-medium text-zinc-300">Rank</span>
+              <SearchableSelect
+                name="rank_code"
                 value={form.rank_code}
-                onChange={(e) =>
-                  setForm({ ...form, rank_code: e.target.value })
+                onChange={(val) => setForm({ ...form, rank_code: val })}
+                options={rankOptions}
+                mismatchOption={rankMismatch}
+                disabled={
+                  !form.rank_code &&
+                  (!form.faction_code || validRanks.length === 0)
                 }
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-              >
-                <option value="">— Not selected —</option>
-                {availableRanks.map((r) => (
-                  <option key={r.code} value={r.code}>
-                    {r.name} ({r.code})
-                  </option>
-                ))}
-              </select>
-            </label>
+                disabledPlaceholder={
+                  !form.faction_code
+                    ? "Select Faction first"
+                    : "No ranks for this Faction"
+                }
+                searchPlaceholder="Search rank..."
+              />
+            </div>
 
-            <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Class</span>
-              <select
+            <div className="space-y-1">
+              <span className="block font-medium text-zinc-300">Class</span>
+              <SearchableSelect
+                name="class_code"
                 value={form.class_code}
-                onChange={(e) =>
-                  setForm({ ...form, class_code: e.target.value })
-                }
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-              >
-                <option value="">— Not selected —</option>
-                {classTypes.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name} ({c.code})
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={(nextClass) => {
+                  const g1 = gadgets.find((g) => g.code === form.gadget_1_code);
+                  const g2 = gadgets.find((g) => g.code === form.gadget_2_code);
+                  const keepG1 = isGadgetValidForClass(
+                    g1,
+                    classTypes,
+                    nextClass
+                  );
+                  const keepG2 = isGadgetValidForClass(
+                    g2,
+                    classTypes,
+                    nextClass
+                  );
+                  setForm({
+                    ...form,
+                    class_code: nextClass,
+                    gadget_1_code: keepG1 ? form.gadget_1_code : "",
+                    gadget_2_code: keepG2 ? form.gadget_2_code : "",
+                  });
+                }}
+                options={classOptions}
+                searchPlaceholder="Search class..."
+              />
+            </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Primary Weapon</span>
-              <select
+            <div className="space-y-1">
+              <span className="block font-medium text-zinc-300">
+                Primary Weapon
+              </span>
+              <SearchableSelect
+                name="weapon_1_code"
                 value={form.weapon_1_code}
-                onChange={(e) =>
-                  setForm({ ...form, weapon_1_code: e.target.value })
-                }
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-              >
-                <option value="">— None —</option>
-                {weapons.map((w) => (
-                  <option key={w.code} value={w.code}>
-                    {w.name} ({w.code})
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={(val) => setForm({ ...form, weapon_1_code: val })}
+                options={weaponOptions}
+                placeholder="— None —"
+                searchPlaceholder="Search weapon..."
+              />
+            </div>
 
-            <label className="space-y-1">
-              <span className="font-medium text-zinc-300">
+            <div className="space-y-1">
+              <span className="block font-medium text-zinc-300">
                 Secondary Weapon
               </span>
-              <select
+              <SearchableSelect
+                name="weapon_2_code"
                 value={form.weapon_2_code}
-                onChange={(e) =>
-                  setForm({ ...form, weapon_2_code: e.target.value })
-                }
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-              >
-                <option value="">— None —</option>
-                {weapons.map((w) => (
-                  <option key={w.code} value={w.code}>
-                    {w.name} ({w.code})
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={(val) => setForm({ ...form, weapon_2_code: val })}
+                options={weaponOptions}
+                placeholder="— None —"
+                searchPlaceholder="Search weapon..."
+              />
+            </div>
 
-            <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Gadget 1</span>
-              <select
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-zinc-300">Gadget 1</span>
+                {universalGadgets && (
+                  <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                    Universal gadgets unlocked
+                  </span>
+                )}
+              </div>
+              <SearchableSelect
+                name="gadget_1_code"
                 value={form.gadget_1_code}
-                onChange={(e) =>
-                  setForm({ ...form, gadget_1_code: e.target.value })
+                onChange={(val) => setForm({ ...form, gadget_1_code: val })}
+                options={gadgetOptions}
+                mismatchOption={getGadgetMismatch(form.gadget_1_code)}
+                placeholder="— None —"
+                disabled={
+                  !form.gadget_1_code &&
+                  (!form.class_code || validGadgets.length === 0)
                 }
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-              >
-                <option value="">— None —</option>
-                {gadgets.map((g) => (
-                  <option key={g.code} value={g.code}>
-                    {g.name} ({g.code})
-                  </option>
-                ))}
-              </select>
-            </label>
+                disabledPlaceholder={
+                  !form.class_code
+                    ? "Select Class first"
+                    : "No gadgets for this Class"
+                }
+                searchPlaceholder="Search gadget..."
+              />
+            </div>
 
-            <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Gadget 2</span>
-              <select
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-zinc-300">Gadget 2</span>
+                {universalGadgets && (
+                  <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                    Universal gadgets unlocked
+                  </span>
+                )}
+              </div>
+              <SearchableSelect
+                name="gadget_2_code"
                 value={form.gadget_2_code}
-                onChange={(e) =>
-                  setForm({ ...form, gadget_2_code: e.target.value })
+                onChange={(val) => setForm({ ...form, gadget_2_code: val })}
+                options={gadgetOptions}
+                mismatchOption={getGadgetMismatch(form.gadget_2_code)}
+                placeholder="— None —"
+                disabled={
+                  !form.gadget_2_code &&
+                  (!form.class_code || validGadgets.length === 0)
                 }
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-              >
-                <option value="">— None —</option>
-                {gadgets.map((g) => (
-                  <option key={g.code} value={g.code}>
-                    {g.name} ({g.code})
-                  </option>
-                ))}
-              </select>
-            </label>
+                disabledPlaceholder={
+                  !form.class_code
+                    ? "Select Class first"
+                    : "No gadgets for this Class"
+                }
+                searchPlaceholder="Search gadget..."
+              />
+            </div>
           </div>
 
           <label className="block space-y-1">

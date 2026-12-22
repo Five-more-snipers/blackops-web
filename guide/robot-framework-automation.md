@@ -110,6 +110,9 @@ Urutan eksekusi `TC01 — E2E Blackops Personnel Lifecycle And Data Audit`:
    - `Login From Personnel Page` mengklik tombol `Sign in to Edit`, mengisi email & password di `/login`, lalu menunggu tombol `Logout` di header dan tombol `Add Personnel` kembali muncul di `/personnel` (karena parameter `?next=/personnel`).
    - `Add Temporary Personnel`:
      - Membuka modal `Add New Personnel`.
+     - **Verifikasi Cascading Disabled → Enabled**: sebelum `Faction` dan `Class` dipilih, automation memverifikasi field turunan (`group_code`, `sub_group_code`, `rank_code`, `gadget_1_code`, `gadget_2_code`) berada dalam kondisi *disabled/greyed out* (`Element Should Be Disabled`).
+     - **Searchable Combobox Keyword (`Select Searchable Option`)**: seluruh dropdown form memakai komponen `SearchableSelect` dengan atribut `data-field`, `data-search-input`, dan `data-option-value`. Keyword akan mengklik trigger, mengetik kode untuk memfilter, lalu memilih opsi yang cocok.
+     - Setelah `Faction` (`F0001`) dipilih, automation memverifikasi `group_code` dan `rank_code` terbuka (`Element Should Be Enabled`), sedangkan `sub_group_code` tetap terkunci sampai `Group` dipilih. Setelah `Class` (`C001`) dipilih, `gadget_1_code` dan `gadget_2_code` ikut terbuka. (Catatan: khusus Class `C006 Commando`, semua gadget dibuka secara universal.)
      - **Penanganan React Controlled Input**: kolom `Code *` otomatis terisi oleh Next.js (`PYYMMXXXX`), sehingga keyword memakai `CTRL+a` + `BACKSPACE` + `Input Text (clear=False)` lalu memverifikasi nilainya dengan `Textfield Value Should Be`.
      - Mengisi seluruh field dari sheet `PersonnelData`, menekan `Save Personnel`, menunggu modal tertutup, lalu memfilter dengan kotak pencarian berdasarkan kode `PTESTxxxx` untuk memastikan kartu benar-benar muncul.
    - `Delete Temporary Personnel`:

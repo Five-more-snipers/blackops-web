@@ -74,6 +74,19 @@ Login From Personnel Page
     Wait Until Location Contains    /personnel    timeout=${TIMEOUT}
     Wait Until Element Is Visible    xpath://button[contains(., "Add Personnel")]    timeout=${TIMEOUT}
 
+Select Searchable Option
+    [Documentation]    Opens a SearchableSelect combobox inside the active dialog, types to filter, and selects the exact option.
+    [Arguments]    ${field_name}    ${option_value}
+    ${trigger}=    Set Variable    xpath://div[@role="dialog"]//button[@data-field="${field_name}"]
+    Wait Until Element Is Enabled    ${trigger}    timeout=${TIMEOUT}
+    Click Element    ${trigger}
+    ${search_box}=    Set Variable    xpath://div[@role="dialog"]//input[@data-search-input="${field_name}"]
+    Wait Until Element Is Visible    ${search_box}    timeout=${TIMEOUT}
+    Input Text    ${search_box}    ${option_value}
+    ${option_btn}=    Set Variable    xpath://div[@role="dialog"]//button[@data-option-value="${option_value}"]
+    Wait Until Element Is Visible    ${option_btn}    timeout=${TIMEOUT}
+    Click Element    ${option_btn}
+
 Add Temporary Personnel
     [Documentation]    Creates a new personnel record using values from PersonnelData sheet and verifies it appears.
     [Arguments]    ${data}
@@ -82,6 +95,13 @@ Add Temporary Personnel
 
     Click Button    xpath://button[contains(., "Add Personnel")]
     Wait Until Element Is Visible    xpath://div[@role="dialog" and @aria-label="Add New Personnel"]    timeout=${TIMEOUT}
+
+    # Verify dependent cascading fields start disabled (greyed out) before selecting parents
+    Element Should Be Disabled    xpath://div[@role="dialog"]//button[@data-field="group_code"]
+    Element Should Be Disabled    xpath://div[@role="dialog"]//button[@data-field="sub_group_code"]
+    Element Should Be Disabled    xpath://div[@role="dialog"]//button[@data-field="rank_code"]
+    Element Should Be Disabled    xpath://div[@role="dialog"]//button[@data-field="gadget_1_code"]
+    Element Should Be Disabled    xpath://div[@role="dialog"]//button[@data-field="gadget_2_code"]
 
     ${code_input}=    Set Variable    xpath://div[@role="dialog"]//label[.//span[normalize-space()="Code *"]]//input
     Click Element    ${code_input}
@@ -93,13 +113,18 @@ Add Temporary Personnel
     Input Text    xpath://div[@role="dialog"]//input[@placeholder="Callsign / alias"]    ${data}[NICKNAME]
 
     IF    '${data}[COUNTRY_CODE]' != ''
-        Select From List By Value    xpath://div[@role="dialog"]//label[.//span[normalize-space()="Country"]]//select    ${data}[COUNTRY_CODE]
+        Select Searchable Option    country_code    ${data}[COUNTRY_CODE]
     END
     IF    '${data}[FACTION_CODE]' != ''
-        Select From List By Value    xpath://div[@role="dialog"]//label[.//span[normalize-space()="Faction"]]//select    ${data}[FACTION_CODE]
+        Select Searchable Option    faction_code    ${data}[FACTION_CODE]
+        Element Should Be Enabled    xpath://div[@role="dialog"]//button[@data-field="group_code"]
+        Element Should Be Enabled    xpath://div[@role="dialog"]//button[@data-field="rank_code"]
+        Element Should Be Disabled    xpath://div[@role="dialog"]//button[@data-field="sub_group_code"]
     END
     IF    '${data}[CLASS_CODE]' != ''
-        Select From List By Value    xpath://div[@role="dialog"]//label[.//span[normalize-space()="Class"]]//select    ${data}[CLASS_CODE]
+        Select Searchable Option    class_code    ${data}[CLASS_CODE]
+        Element Should Be Enabled    xpath://div[@role="dialog"]//button[@data-field="gadget_1_code"]
+        Element Should Be Enabled    xpath://div[@role="dialog"]//button[@data-field="gadget_2_code"]
     END
 
     Input Text    xpath://div[@role="dialog"]//textarea    ${data}[DESCRIPTION]

@@ -13,6 +13,10 @@ import { cn, suggestNextCode } from "@/lib/utils";
 import { Modal } from "@/components/ui/Modal";
 import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
 import { useAuth } from "@/components/auth/AuthProvider";
+import {
+  SearchableSelect,
+  type SearchableOption,
+} from "@/components/ui/SearchableSelect";
 import type {
   ClassType,
   Country,
@@ -190,6 +194,16 @@ export function ReferenceClient({
 
   const relationNameMap = useMemo(
     () => new Map(relationOptions.map((o) => [o.code, o.name])),
+    [relationOptions]
+  );
+
+  const relationSelectOptions: SearchableOption[] = useMemo(
+    () =>
+      relationOptions.map((opt) => ({
+        value: opt.code,
+        label: opt.name,
+        sublabel: opt.code,
+      })),
     [relationOptions]
   );
 
@@ -512,25 +526,18 @@ export function ReferenceClient({
           </div>
 
           {activeMeta.relationLabel && (
-            <label className="block space-y-1">
-              <span className="font-medium text-zinc-300">
+            <div className="block space-y-1">
+              <span className="block font-medium text-zinc-300">
                 {activeMeta.relationLabel}
               </span>
-              <select
+              <SearchableSelect
+                name={activeMeta.relationField}
                 value={form.relation_code}
-                onChange={(e) =>
-                  setForm({ ...form, relation_code: e.target.value })
-                }
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-              >
-                <option value="">— Not selected —</option>
-                {relationOptions.map((opt) => (
-                  <option key={opt.code} value={opt.code}>
-                    {opt.name} ({opt.code})
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={(val) => setForm({ ...form, relation_code: val })}
+                options={relationSelectOptions}
+                searchPlaceholder={`Search ${activeMeta.relationLabel.toLowerCase()}...`}
+              />
+            </div>
           )}
 
           {activeMeta.colorMode === "single" && (

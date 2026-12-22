@@ -14,6 +14,7 @@ import {
   subGroupSchema,
   weaponSchema,
 } from "@/lib/schemas";
+import { isUniversalGadgetClass } from "@/lib/relations";
 import type { ReferenceTableName } from "@/types/database";
 
 export interface ActionResult {
@@ -73,6 +74,95 @@ export async function savePersonnelAction(
     return { ok: false, error: authError ?? "Unauthorized." };
   }
   const data = parsed.data;
+
+  // Enforce cascading relational integrity before writing to Postgres
+  if (data.group_code) {
+    if (!data.faction_code) {
+      return { ok: false, error: "Select a Faction before assigning a Group." };
+    }
+    const { data: grp, error: grpErr } = await supabase
+      .from("faction_group")
+      .select("code, faction_code")
+      .eq("code", data.group_code)
+      .maybeSingle();
+    if (grpErr) return { ok: false, error: mapDbError(grpErr) };
+    if (!grp || grp.faction_code !== data.faction_code) {
+      return {
+        ok: false,
+        error: `Group ${data.group_code} does not belong to Faction ${data.faction_code}.`,
+      };
+    }
+  }
+
+  if (data.sub_group_code) {
+    if (!data.group_code) {
+      return { ok: false, error: "Select a Group before assigning a Sub-Group." };
+    }
+    const { data: sg, error: sgErr } = await supabase
+      .from("sub_group")
+      .select("code, group_code")
+      .eq("code", data.sub_group_code)
+      .maybeSingle();
+    if (sgErr) return { ok: false, error: mapDbError(sgErr) };
+    if (!sg || sg.group_code !== data.group_code) {
+      return {
+        ok: false,
+        error: `Sub-Group ${data.sub_group_code} does not belong to Group ${data.group_code}.`,
+      };
+    }
+  }
+
+  if (data.rank_code) {
+    if (!data.faction_code) {
+      return { ok: false, error: "Select a Faction before assigning a Rank." };
+    }
+    const { data: rk, error: rkErr } = await supabase
+      .from("rank_level")
+      .select("code, faction_code")
+      .eq("code", data.rank_code)
+      .maybeSingle();
+    if (rkErr) return { ok: false, error: mapDbError(rkErr) };
+    if (!rk || (rk.faction_code && rk.faction_code !== data.faction_code)) {
+      return {
+        ok: false,
+        error: `Rank ${data.rank_code} does not belong to Faction ${data.faction_code}.`,
+      };
+    }
+  }
+
+  const gadgetCodes = [data.gadget_1_code, data.gadget_2_code].filter(
+    (code): code is string => Boolean(code)
+  );
+  if (gadgetCodes.length > 0) {
+    if (!data.class_code) {
+      return { ok: false, error: "Select a Class before assigning gadgets." };
+    }
+    const { data: ct, error: ctErr } = await supabase
+      .from("class_type")
+      .select("code, name")
+      .eq("code", data.class_code)
+      .maybeSingle();
+    if (ctErr) return { ok: false, error: mapDbError(ctErr) };
+    if (!ct) {
+      return { ok: false, error: `Class ${data.class_code} not found.` };
+    }
+    if (!isUniversalGadgetClass(ct)) {
+      const { data: foundGadgets, error: gErr } = await supabase
+        .from("gadget")
+        .select("code, class_code")
+        .in("code", gadgetCodes);
+      if (gErr) return { ok: false, error: mapDbError(gErr) };
+      for (const code of gadgetCodes) {
+        const g = (foundGadgets ?? []).find((item) => item.code === code);
+        if (!g || (g.class_code && g.class_code !== data.class_code)) {
+          return {
+            ok: false,
+            error: `Gadget ${code} is not compatible with Class ${ct.name} (${ct.code}).`,
+          };
+        }
+      }
+    }
+  }
 
   if (mode === "create") {
     const { error } = await supabase.from("personnel").insert(data);

@@ -26,6 +26,10 @@ import { Modal } from "@/components/ui/Modal";
 import { ConfirmDeleteModal } from "@/components/ui/ConfirmDeleteModal";
 import { ClassBadge } from "@/components/ui/ClassBadge";
 import { useAuth } from "@/components/auth/AuthProvider";
+import {
+  SearchableSelect,
+  type SearchableOption,
+} from "@/components/ui/SearchableSelect";
 import type {
   ClassType,
   Country,
@@ -93,6 +97,27 @@ export function ArsenalClient({
   const countryMap = useMemo(
     () => new Map(countries.map((c) => [c.code, c])),
     [countries]
+  );
+
+  const manufacturerOptions: SearchableOption[] = useMemo(
+    () =>
+      manufacturers.map((m) => ({
+        value: m.code,
+        label: m.name,
+        sublabel: m.code,
+      })),
+    [manufacturers]
+  );
+
+  const classOptions: SearchableOption[] = useMemo(
+    () =>
+      classTypes.map((c) => ({
+        value: c.code,
+        label: c.name,
+        sublabel: c.code,
+        badgeColor: c.color,
+      })),
+    [classTypes]
   );
 
   const filteredWeapons = useMemo(() => {
@@ -587,42 +612,31 @@ export function ArsenalClient({
               tab === "gadget" ? "sm:grid-cols-2" : "grid-cols-1"
             )}
           >
-            <label className="space-y-1">
-              <span className="font-medium text-zinc-300">Manufacturer</span>
-              <select
+            <div className="space-y-1">
+              <span className="block font-medium text-zinc-300">
+                Manufacturer
+              </span>
+              <SearchableSelect
+                name="manufacturer_code"
                 value={form.manufacturer_code}
-                onChange={(e) =>
-                  setForm({ ...form, manufacturer_code: e.target.value })
-                }
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-              >
-                <option value="">— Not selected —</option>
-                {manufacturers.map((m) => (
-                  <option key={m.code} value={m.code}>
-                    {m.name} ({m.code})
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={(val) => setForm({ ...form, manufacturer_code: val })}
+                options={manufacturerOptions}
+                searchPlaceholder="Search manufacturer..."
+              />
+            </div>
 
             {tab === "gadget" && (
-              <label className="space-y-1">
-                <span className="font-medium text-zinc-300">Class</span>
-                <select
+              <div className="space-y-1">
+                <span className="block font-medium text-zinc-300">Class</span>
+                <SearchableSelect
+                  name="class_code"
                   value={form.class_code}
-                  onChange={(e) =>
-                    setForm({ ...form, class_code: e.target.value })
-                  }
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-zinc-100 focus:border-amber-500/60 focus:outline-none"
-                >
-                  <option value="">— All / General —</option>
-                  {classTypes.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name} ({c.code})
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onChange={(val) => setForm({ ...form, class_code: val })}
+                  options={classOptions}
+                  placeholder="— All / General —"
+                  searchPlaceholder="Search class..."
+                />
+              </div>
             )}
           </div>
 
